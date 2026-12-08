@@ -27,7 +27,9 @@ export default function RootLayout({
   return (
     <html lang="es">
       <head>
-        {GA_ID && (
+        {/* Ternario (no `GA_ID && …`): con el ID vacío, `&&` deja un texto "" dentro
+            de <head>, que React rechaza al hidratar y rompe la navegación. */}
+        {GA_ID ? (
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
@@ -42,7 +44,7 @@ export default function RootLayout({
               `}
             </Script>
           </>
-        )}
+        ) : null}
       </head>
       <body className={`${inter.variable} ${fraunces.variable} ${jetbrains.variable} ${inter.className}`}>
         {children}
