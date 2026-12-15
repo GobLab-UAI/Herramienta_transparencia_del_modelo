@@ -13,6 +13,515 @@ export * from './question-types'
 
 export const sections: Section[] = [
   {
+    // Sección 00, agregada a mano (no viene del Excel del Hito 1): si se vuelve a
+    // generar este archivo con generar-sections.mjs, hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'tipo-sistema',
+    title: 'Tipo de sistema',
+    questions: [
+      {
+        id: 'd00_q01',
+        numero: '0.1',
+        text: '¿El sistema es de riesgo?',
+        type: 'radio',
+        options: [
+          'Sí',
+          'No',
+        ],
+        isRequired: true,
+        tooltip: 'Un sistema es de riesgo cuando toma o recomienda decisiones sobre personas en alguno de estos ámbitos (usos de alto riesgo del Reglamento europeo de IA, Anexo III):\n[Ver el Anexo III del Reglamento europeo de IA](https://ai-act-service-desk.ec.europa.eu/es/ai-act/annex-3)',
+      },
+      {
+        id: 'd00_q02',
+        numero: '0.2',
+        text: '¿En qué ámbitos se usa el SDA?',
+        type: 'multiselect',
+        options: [
+          'Datos biométricos: identificar a personas a distancia, clasificarlas por rasgos sensibles o reconocer emociones',
+          'Infraestructura crítica: seguridad de servicios de agua, gas, calefacción, electricidad, tránsito o infraestructura digital',
+          'Educación: admisión, asignación, evaluación del aprendizaje o vigilancia de estudiantes en pruebas',
+          'Empleo: selección, contratación, promoción, despido, asignación de tareas o evaluación de trabajadores',
+          'Servicios y prestaciones esenciales: acceso, entrega, reducción o retiro de prestaciones públicas (incluida salud), evaluación crediticia, seguros de vida o salud, o clasificación de llamadas de emergencia',
+          'Persecución penal: evaluar el riesgo de que una persona sea víctima o cometa un delito, evaluar pruebas o elaborar perfiles en investigaciones',
+          'Migración, asilo y fronteras: evaluar riesgos de personas, apoyar el examen de solicitudes de asilo, visa o residencia, o identificar personas',
+          'Justicia y procesos democráticos: apoyar a tribunales en la interpretación de hechos o leyes, o influir en elecciones',
+        ],
+        isRequired: true,
+        tooltip: 'Marca todos los que correspondan.',
+        dependsOn: [
+          { questionId: 'd00_q01', equals: 'Sí' },
+        ],
+      },
+      {
+        id: 'd00_q03',
+        numero: '0.3',
+        text: '¿El sistema usa inteligencia artificial generativa?',
+        type: 'radio',
+        options: [
+          'Sí',
+          'No',
+        ],
+        isRequired: true,
+        tooltip: 'La IA generativa crea textos, imágenes, audio o resúmenes a partir de instrucciones. Por ejemplo: un chatbot, un asistente de redacción o una herramienta que resume documentos. Si respondes Sí, verás en varias secciones preguntas marcadas «Solo para sistemas de IA generativa».',
+      },
+      {
+        id: 'd00_q04',
+        numero: '0.4',
+        text: '¿El sistema usa un modelo entrenado por la institución o reglas automáticas?',
+        type: 'multiselect',
+        options: [
+          'Modelo entrenado por la institución',
+          'Reglas automáticas',
+        ],
+        isRequired: false,
+        tooltip: 'Un modelo entrenado aprende de datos de la institución (por ejemplo, para predecir o clasificar casos). Las reglas automáticas las definen personas (por ejemplo, «si cumple X, se asigna Y»). Si el sistema solo usa IA generativa de un proveedor, no marques ninguna.',
+      },
+      {
+        id: 'd00_q05',
+        numero: '0.5',
+        text: '¿En qué etapa está el sistema?',
+        type: 'select', // opciones largas: una por línea
+        options: [
+          'En uso piloto: se usa en un grupo acotado de casos, oficinas o personas',
+          'En uso regular: se usa de forma habitual en todo el servicio previsto',
+          'Suspendido o en revisión: dejó de usarse por un tiempo mientras se corrige o evalúa',
+          'Dado de baja: ya no se usa',
+        ],
+        isRequired: true,
+        detalle: [{ label: '¿Desde cuándo y por qué?', cuando: ['Suspendido o en revisión: dejó de usarse por un tiempo mientras se corrige o evalúa', 'Dado de baja: ya no se usa'] }],
+        tooltip: 'Elige la situación actual. Un piloto es una prueba acotada antes de usar el sistema de forma regular. Si ya no se usa, márcalo como dado de baja e indica desde cuándo.',
+      },
+    ],
+  },
+  {
+    // Sección 01, agregada a mano (no viene del Excel del Hito 1): si se vuelve a
+    // generar este archivo con generar-sections.mjs, hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'resumen',
+    title: 'Resumen',
+    questions: [
+      { id: 'res_q01', numero: '1.1', text: '¿Cómo se llama el sistema?', type: 'text', isRequired: true,
+        tooltip: 'Escribe el nombre con que la institución conoce al sistema.' },
+      { id: 'res_q02', numero: '1.2', text: '¿Qué institución usa el sistema?', type: 'text', isRequired: true,
+        tooltip: 'Indica la institución pública que lo usa. Si otra institución o una empresa lo desarrolló, indícalo en la pregunta 2.3.' },
+      { id: 'res_q03', numero: '1.3', text: '¿Qué unidad es responsable del sistema y cómo contactarla?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica la unidad, el cargo responsable (sin nombres de personas) y un correo o formulario de contacto.' },
+      { id: 'res_q04', numero: '1.4', text: '¿Para qué usamos el sistema y qué problema resuelve?', type: 'textarea', isRequired: true,
+        tooltip: 'Explica en dos o tres frases el problema y cómo ayuda el sistema.' },
+      { id: 'res_q05', numero: '1.5', text: '¿En qué trámite, servicio o beneficio se usa, y a quiénes afecta?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica el trámite o servicio concreto y qué personas pueden verse afectadas por el resultado.' },
+      { id: 'res_q06', numero: '1.6', text: '¿El sistema decide o apoya a una persona que decide?', type: 'radio',
+        options: ['Decide por sí solo', 'Recomienda', 'Apoya tareas'], isRequired: true,
+        tooltip: 'Elige «Decide por sí solo» si el resultado se aplica sin que una persona lo confirme; «Recomienda» si una persona toma la decisión final con apoyo del sistema; «Apoya tareas» si el sistema no produce resultados sobre personas concretas.' },
+      { id: 'res_q07', numero: '1.7', text: '¿Una persona revisa el resultado del sistema antes de que tenga efecto?', type: 'radio',
+        options: ['Sí', 'No'], isRequired: true,
+        dependsOn: [{ questionId: 'res_q06', in: ['Decide por sí solo', 'Recomienda'] }],
+        tooltip: 'Por ejemplo, un profesional revisa y firma cada informe, o un funcionario confirma la categoría sugerida.' },
+      { id: 'res_q08', numero: '1.8', text: 'En palabras simples, ¿qué datos usa el sistema?', type: 'textarea', isRequired: true,
+        tooltip: 'Menciona los tipos de datos y si incluyen datos personales o sensibles (por ejemplo, de salud). El detalle va en la sección 3.' },
+      { id: 'res_q09', numero: '1.9', text: '¿Cuáles son los principales límites o riesgos del sistema?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica para qué no debe usarse y qué errores puede cometer.' },
+      { id: 'res_q10', numero: '1.10', text: '¿Cómo avisamos a las personas que están interactuando con una IA?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Copia el aviso que ven las personas, o describe cómo se les informa.' },
+      { id: 'res_q11', numero: '1.11', text: '¿Cómo puede una persona pedir más información sobre el sistema?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica los canales: solicitud por Ley de Transparencia, OIRS, correo, formulario web.' },
+      { id: 'res_q12', numero: '1.12', text: '¿Cómo puede una persona reclamar por un resultado del sistema?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica el canal concreto para reclamar (formulario, OIRS, correo) y el plazo de respuesta. Si aún no existe, decláralo e indica cuándo estará disponible.' },
+      { id: 'res_q13', numero: '1.13', text: 'Estado del sistema, fecha de actualización y versión de la ficha', type: 'auto', isRequired: false,
+        tooltip: 'No requiere respuesta: se completa automáticamente con la etapa del sistema y la fecha del último guardado.' },
+    ],
+
+  },
+  {
+    // Sección 02 de la V3 (une las antiguas «Visión general» y «Detalles del
+    // modelo»), escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'vision-general-detalles',
+    title: 'Visión general y detalles del sistema',
+    questions: [
+      { id: 'vg_q01', numero: '2.1', text: '¿Qué tipo de sistema es y qué tarea realiza?', type: 'textarea', isRequired: true,
+        tooltip: 'Describe qué hace: predecir, clasificar, priorizar, recomendar, generar textos o responder consultas. Si conoces la técnica, agrégala.' },
+      { id: 'vg_q02', numero: '2.2', text: '¿Por qué decidimos usar este sistema y qué alternativas consideramos?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica las otras opciones que evaluamos (por ejemplo, un procedimiento manual) y por qué las descartamos.' },
+      { id: 'vg_q03', numero: '2.3', text: '¿El sistema lo desarrolló la institución o lo entrega un proveedor?', type: 'radio', isRequired: true,
+        options: ['Lo desarrolló la institución', 'Lo entrega un proveedor'],
+        tooltip: 'Un proveedor puede ser una empresa que entrega el sistema completo o un servicio en la nube que ofrece un modelo de IA.' },
+      { id: 'vg_q04', numero: '2.4', text: '¿Cómo contratamos el sistema?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'vg_q03', equals: 'Lo entrega un proveedor' }],
+        tooltip: 'Indica la modalidad de compra (licitación, convenio marco, trato directo) y el enlace a Mercado Público, si existe.' },
+      { id: 'vg_q05', numero: '2.5', text: '¿El sistema sirve para una tarea específica o es una herramienta de uso general?', type: 'textarea', isRequired: true,
+        tooltip: 'Una herramienta de uso general sirve para muchas tareas (por ejemplo, un asistente de redacción para todo el personal).' },
+      { id: 'vg_q06', numero: '2.6', text: '¿Qué versión del sistema está en uso?', type: 'text', isRequired: true,
+        tooltip: 'Si usamos un modelo de un proveedor, indica también su versión.' },
+      { id: 'vg_q07', numero: '2.7', text: '¿Desde cuándo usamos el sistema?', type: 'text', isRequired: true,
+        tooltip: 'Indica el mes y año. Si es un piloto, indica cuándo empezó.' },
+      { id: 'vg_q08', numero: '2.8', text: '¿Qué licencia tiene el sistema y su código es público?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica las condiciones de uso (software libre, licencia de proveedor, uso institucional). Si el código es público, agrega el enlace.' },
+      { id: 'vg_q09', numero: '2.9', text: '¿Dónde hay más información y cómo citar el sistema?', type: 'textarea', isRequired: true,
+        tooltip: 'Agrega enlaces o documentos. Para citar, usa: Institución (año). Nombre del sistema. Enlace.', adjuntos: true },
+    ],
+  },
+  {
+    // Sección 03 de la V3, escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'datos-marco-legal',
+    title: 'Datos y marco legal',
+    questions: [
+      { id: 'dml_q01', numero: '3.1', text: '¿El sistema usa datos personales?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        tooltip: 'Son datos que permiten identificar a una persona, directa o indirectamente (Ej.: nombre, RUT, dirección).' },
+      { id: 'dml_q02', numero: '3.2', text: '¿Qué datos personales usa?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        tooltip: 'Indica los tipos de datos, no los de cada persona.' },
+      { id: 'dml_q03', numero: '3.3', text: '¿Qué nos permite legalmente usar estos datos personales?', type: 'select', isRequired: true,
+        options: ['La persona dio su consentimiento', 'Es necesario para cumplir un contrato con la persona', 'Una ley lo ordena o lo permite', 'Interés legítimo de la institución', 'Otra'],
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        detalle: [
+          { label: '¿Qué ley y qué artículo?', cuando: ['Una ley lo ordena o lo permite'], placeholder: 'Ej.: Ley N° 19.628, art. 20' },
+          { label: 'Explica brevemente', cuando: ['Interés legítimo de la institución', 'Otra'] },
+        ],
+        tooltip: 'Toda institución necesita una razón legal para usar datos personales. Elige la que corresponde.' },
+      { id: 'dml_q04', numero: '3.4', text: '¿En qué etapas el sistema de IA generativa usa datos personales?', type: 'textarea', isRequired: true, iaGen: true,
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        tooltip: 'Cada etapa puede tener una finalidad distinta, por eso se justifica por separado.' },
+      { id: 'dml_q05', numero: '3.5', text: '¿El sistema usa datos sensibles?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        tooltip: 'Son datos sobre aspectos íntimos: salud, origen étnico, creencias, afiliación política o sindical, situación socioeconómica, datos biométricos, vida u orientación sexual e identidad de género.' },
+      { id: 'dml_q06', numero: '3.6', text: '¿Qué datos sensibles usa?', type: 'multiselect', isRequired: true,
+        options: ['Salud', 'Origen étnico', 'Creencias', 'Afiliación política o sindical', 'Situación socioeconómica', 'Datos biométricos', 'Vida u orientación sexual e identidad de género'],
+        dependsOn: [{ questionId: 'dml_q05', equals: 'Sí' }],
+        // TODO: opciones tomadas del tooltip de la 3.5; confirmar con el equipo de contenido.
+        tooltip: 'Marca todos los que correspondan.' },
+      { id: 'dml_q07', numero: '3.7', text: '¿Qué nos permite legalmente usar los datos sensibles?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'dml_q05', equals: 'Sí' }],
+        tooltip: 'Por regla general la ley prohíbe usar datos sensibles, salvo consentimiento expreso u otra causal legal.' },
+      { id: 'dml_q08', numero: '3.8', text: '¿Qué datos recibe el sistema cuando está funcionando y de dónde vienen?', type: 'textarea', isRequired: true,
+        tooltip: 'Distingue estos datos de los que se usaron para entrenarlo o probarlo.' },
+      { id: 'dml_q09', numero: '3.9', text: '¿Guardamos registros de lo que el sistema recibe y entrega? ¿Por cuánto tiempo?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica si guardamos lo que el sistema recibe (por ejemplo, las preguntas o los documentos que consulta) y lo que entrega (respuestas o resultados), para qué y por cuánto tiempo.' },
+      { id: 'dml_q10', numero: '3.10', text: '¿Evaluamos los riesgos para los datos personales antes de usar el sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        tooltip: 'Se llama Evaluación de Impacto en Protección de Datos: analiza los riesgos para las personas y las medidas para reducirlos.' },
+      { id: 'dml_q11', numero: '3.11', text: '¿Qué información sobre el uso de datos personales publicamos de forma permanente?', type: 'multiselect', isRequired: true,
+        options: ['Política de tratamiento de datos (con fecha y versión)', 'Quién es el responsable, su representante legal y el encargado de prevención', 'Dirección, correo o formulario de contacto', 'Qué datos usamos, de quiénes, con quién los compartimos, para qué y con qué base legal', 'Medidas de seguridad', 'Derechos de las personas (acceso, rectificación, supresión, oposición y portabilidad)', 'Derecho a reclamar ante la Agencia de Protección de Datos Personales', 'Envío de datos a otros países y sus resguardos', 'Por cuánto tiempo guardamos los datos', 'De dónde obtenemos los datos', 'Derecho a retirar el consentimiento (si corresponde)', 'Explicación de cómo funciona el sistema y sus consecuencias', 'Aún no está publicado'],
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        detalle: [{ label: '¿Qué falta y para cuándo está comprometido?', cuando: ['Aún no está publicado'] }],
+        opcionExcluyente: 'Aún no está publicado',
+        // El enlace se pide (obligatorio) si se marca alguna de las 12 primeras.
+        enlace: 'Enlace a la publicación (https://…)',
+        enlaceObligatorio: true,
+        extrasSoloSi: ['Política de tratamiento de datos (con fecha y versión)', 'Quién es el responsable, su representante legal y el encargado de prevención', 'Dirección, correo o formulario de contacto', 'Qué datos usamos, de quiénes, con quién los compartimos, para qué y con qué base legal', 'Medidas de seguridad', 'Derechos de las personas (acceso, rectificación, supresión, oposición y portabilidad)', 'Derecho a reclamar ante la Agencia de Protección de Datos Personales', 'Envío de datos a otros países y sus resguardos', 'Por cuánto tiempo guardamos los datos', 'De dónde obtenemos los datos', 'Derecho a retirar el consentimiento (si corresponde)', 'Explicación de cómo funciona el sistema y sus consecuencias'],
+        tooltip: 'La ley exige publicarla de forma clara y actualizada (art. 14 ter). Marca solo lo que esté publicado y agrega el enlace.' },
+      { id: 'dml_q12', numero: '3.12', text: '¿Dónde puede una persona ejercer sus derechos sobre sus datos o retirar su consentimiento?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'dml_q01', equals: 'Sí' }],
+        tooltip: 'Derechos de acceso, rectificación, supresión, oposición y portabilidad.' },
+      { id: 'dml_q13', numero: '3.13', text: '¿El sistema usa obras, bases de datos u otros contenidos protegidos por derechos de autor?', type: 'radio', isRequired: true, iaGen: true,
+        options: ['Sí', 'No'],
+        tooltip: 'Considera cualquier uso: entrenamiento, ajuste, documentos que consulta o instrucciones guardadas.' },
+      { id: 'dml_q14', numero: '3.14', text: '¿Qué tipo de contenidos protegidos usa y de dónde provienen?', type: 'multiselect', isRequired: true, iaGen: true,
+        dependsOn: [{ questionId: 'dml_q13', equals: 'Sí' }],
+        grupos: [
+          { titulo: 'Tipo de contenido', opciones: ['Textos (documentos, informes, artículos, normativa)', 'Imágenes', 'Audio', 'Video', 'Software o código', 'Bases de datos', 'Otro'] },
+          { titulo: 'Origen del contenido', opciones: ['Dominio público (obras sin derechos vigentes)', 'Licencias abiertas', 'Licencias de pago o del proveedor', 'Contenidos propios de la institución', 'Excepciones que permite la ley', 'Otro'] },
+        ],
+        // Valores guardados: «grupo: opción» (ver valorEnGrupo).
+        options: ['Tipo de contenido: Textos (documentos, informes, artículos, normativa)', 'Tipo de contenido: Imágenes', 'Tipo de contenido: Audio', 'Tipo de contenido: Video', 'Tipo de contenido: Software o código', 'Tipo de contenido: Bases de datos', 'Tipo de contenido: Otro', 'Origen del contenido: Dominio público (obras sin derechos vigentes)', 'Origen del contenido: Licencias abiertas', 'Origen del contenido: Licencias de pago o del proveedor', 'Origen del contenido: Contenidos propios de la institución', 'Origen del contenido: Excepciones que permite la ley', 'Origen del contenido: Otro'],
+        detalle: [
+          { label: 'Otro tipo de contenido: ¿cuál?', cuando: ['Tipo de contenido: Otro'] },
+          { label: 'Licencias abiertas: ¿cuál?', cuando: ['Origen del contenido: Licencias abiertas'], placeholder: 'Ej.: Creative Commons BY' },
+          { label: 'Otro origen: ¿cuál?', cuando: ['Origen del contenido: Otro'] },
+        ],
+        tooltip: 'Marca los tipos de contenido protegido que usa el sistema y su origen. No es necesario listar obras individuales.' },
+      { id: 'dml_q15', numero: '3.15', text: '¿Verificamos que las licencias de esos contenidos permiten usarlos en la institución y publicar los resultados?', type: 'radio', isRequired: true, iaGen: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'dml_q13', equals: 'Sí' }],
+        tooltip: 'Indica si alguien de la institución revisó las licencias o los términos de uso y confirmó que permiten usar esos contenidos y publicar lo que genera el sistema.' },
+      { id: 'dml_q16', numero: '3.16', text: '¿Quién puede usar, publicar o compartir los resultados que genera el sistema?', type: 'textarea', isRequired: true, iaGen: true,
+        dependsOn: [{ questionId: 'dml_q13', equals: 'Sí' }],
+        tooltip: '«Resultados» son los textos, imágenes o resúmenes que produce. Indica si pertenecen a la institución o al proveedor, y si hay límites para publicarlos.' },
+      { id: 'dml_q17', numero: '3.17', text: '¿Qué medidas usamos para evitar que el sistema reproduzca contenidos protegidos?', type: 'textarea', isRequired: true, iaGen: true,
+        dependsOn: [{ questionId: 'dml_q13', equals: 'Sí' }],
+        tooltip: 'Describe las medidas en general: revisión humana antes de publicar, filtros, límites de similitud o reglas internas.' },
+      { id: 'dml_q18', numero: '3.18', text: '¿Dónde funciona el modelo y, si es un servicio de un proveedor, dónde procesa nuestros datos y por cuánto tiempo los guarda?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Indica si el modelo funciona en servidores de la institución o en un servicio del proveedor (por ejemplo, en la nube). En ese caso, indica el país o región y cuánto tiempo conserva el proveedor los datos según el contrato.' },
+      { id: 'dml_q19', numero: '3.19', text: '¿Qué hacemos si las personas escriben datos personales en la conversación?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Indica si avisamos a las personas que no escriban datos personales, cuánto tiempo guardamos las conversaciones y si revisamos o borramos las que contienen datos personales.' },
+    ],
+  },
+  {
+    // Sección 04 de la V3, escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'funcionamiento-calidad',
+    title: 'Funcionamiento y calidad',
+    questions: [
+      { id: 'fc_a1', numero: '4.A1', text: '¿Qué datos usamos para entrenar el modelo?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Indica la fuente, las variables principales, el período y la cantidad.' },
+      { id: 'fc_a2', numero: '4.A2', text: '¿Cómo preparamos los datos antes de entrenar y evaluar?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Describe la limpieza, el completado de datos faltantes, la normalización, etc. Si los datos de evaluación se prepararon distinto, indícalo.' },
+      { id: 'fc_a3', numero: '4.A3', text: '¿Por qué elegimos estos datos?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Explica la disponibilidad, la calidad y si representan bien a la población.' },
+      { id: 'fc_a4', numero: '4.A4', text: '¿Qué datos usamos para evaluar el modelo?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Indica la fuente, el período y la cantidad de datos que el modelo no vio al entrenar.' },
+      { id: 'fc_a5', numero: '4.A5', text: '¿Qué métricas usamos para medir el desempeño?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Indica cómo medimos si acierta. Ej.: exactitud (porcentaje de aciertos) o recall (cuántos casos importantes detecta).' },
+      { id: 'fc_a6', numero: '4.A6', text: '¿Desde qué valor consideramos que el desempeño es bueno?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Responde para cada métrica.' },
+      { id: 'fc_a7', numero: '4.A7', text: '¿Qué valor obtuvimos en cada métrica?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Si es un piloto, indica los valores de las pruebas.' },
+      { id: 'fc_a8', numero: '4.A8', text: '¿Por qué elegimos estas métricas?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'd00_q04', includes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Explica por qué estas métricas muestran mejor si el sistema cumple su propósito. Por ejemplo, por qué es más grave omitir un caso urgente que priorizar uno que no lo es.' },
+      { id: 'fc_b1', numero: '4.B1', text: '¿Qué modelo usamos y en qué versión?', type: 'textarea', isRequired: true,
+        // Versión B: IA generativa, o sin modelo propio (sólo reglas).
+        dependsOnAlguna: [{ questionId: 'd00_q03', equals: 'Sí' }, { questionId: 'd00_q04', notIncludes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Indica el nombre del modelo, su versión y el servicio por el que lo usamos. Si el proveedor actualiza el modelo, indica cómo nos enteramos.' },
+      { id: 'fc_b2', numero: '4.B2', text: '¿Cómo adaptamos el modelo a nuestro servicio?', type: 'multiselect', isRequired: true,
+        options: ['Lo usamos tal como lo entrega el proveedor', 'Le damos instrucciones fijas sobre cómo responder (Ej.: tono, temas permitidos, qué no debe responder)', 'Consulta documentos o datos propios antes de responder (RAG)', 'Lo ajustamos o reentrenamos con datos propios', 'Otra forma'],
+        detalle: [
+          { label: 'Documentos o datos que consulta: ¿cuáles?', cuando: ['Consulta documentos o datos propios antes de responder (RAG)'], placeholder: 'Ej.: Guías clínicas del Ministerio' },
+          { label: '¿Cada cuánto se actualizan?', cuando: ['Consulta documentos o datos propios antes de responder (RAG)'], placeholder: 'Ej.: cada mes' },
+          { label: 'Ajuste o reentrenamiento: ¿con qué datos?', cuando: ['Lo ajustamos o reentrenamos con datos propios'] },
+          { label: 'Otra forma: ¿cuál?', cuando: ['Otra forma'] },
+        ],
+        opcionExcluyente: 'Lo usamos tal como lo entrega el proveedor',
+        // Versión B: IA generativa, o sin modelo propio (sólo reglas).
+        dependsOnAlguna: [{ questionId: 'd00_q03', equals: 'Sí' }, { questionId: 'd00_q04', notIncludes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Marca todo lo que corresponda. Si el sistema consulta documentos propios, indica cuáles y cada cuánto se actualizan, porque de eso depende que sus respuestas estén al día.' },
+      { id: 'fc_b3', numero: '4.B3', text: '¿El proveedor usa nuestros datos o las preguntas de las personas para entrenar sus modelos?', type: 'textarea', isRequired: true,
+        // Versión B: IA generativa, o sin modelo propio (sólo reglas).
+        dependsOnAlguna: [{ questionId: 'd00_q03', equals: 'Sí' }, { questionId: 'd00_q04', notIncludes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Revisa el contrato o los términos del servicio. Indica si el proveedor puede usar nuestras consultas, documentos o datos para mejorar o entrenar sus modelos.' },
+      { id: 'fc_b4', numero: '4.B4', text: '¿Cómo comprobamos que los resultados son correctos?', type: 'textarea', isRequired: true,
+        // Versión B: IA generativa, o sin modelo propio (sólo reglas).
+        dependsOnAlguna: [{ questionId: 'd00_q03', equals: 'Sí' }, { questionId: 'd00_q04', notIncludes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Describe la revisión humana, las pruebas con casos conocidos o las auditorías de equidad.' },
+      { id: 'fc_b5', numero: '4.B5', text: '¿Qué consideramos un buen resultado y qué hemos obtenido?', type: 'textarea', isRequired: true,
+        // Versión B: IA generativa, o sin modelo propio (sólo reglas).
+        dependsOnAlguna: [{ questionId: 'd00_q03', equals: 'Sí' }, { questionId: 'd00_q04', notIncludes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Indica la meta que fijamos (por ejemplo, porcentaje de respuestas correctas) y el último resultado medido, con su fecha.' },
+      { id: 'fc_b6', numero: '4.B6', text: '¿Qué pruebas hicimos antes de poner el sistema en uso?', type: 'textarea', isRequired: true,
+        // Versión B: IA generativa, o sin modelo propio (sólo reglas).
+        dependsOnAlguna: [{ questionId: 'd00_q03', equals: 'Sí' }, { questionId: 'd00_q04', notIncludes: 'Modelo entrenado por la institución' }],
+        tooltip: 'Describe las pruebas hechas antes del lanzamiento: cuántos casos se probaron, quién revisó los resultados y qué se corrigió. Si usa IA generativa, incluye las pruebas para detectar respuestas incorrectas, inventadas o indebidas.' },
+      { id: 'fc_b7', numero: '4.B7', text: '¿El proveedor publica una ficha técnica del modelo (model card) con sus datos de entrenamiento, límites y evaluaciones? ¿Dónde?', type: 'textarea', isRequired: true, iaGen: true,
+        dependsOn: [{ questionId: 'vg_q03', equals: 'Lo entrega un proveedor' }],
+        tooltip: 'Muchos proveedores publican un documento sobre su modelo: con qué datos se entrenó, para qué sirve, sus límites conocidos y cómo se evaluó. Si existe, agrega el enlace; así no hay que repetir esa información en esta ficha.' },
+      { id: 'fc_c1', numero: '4.C1', text: '¿Qué medidas evitan respuestas incorrectas, ofensivas o inventadas?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Por ejemplo, filtros de contenido, respuestas limitadas a documentos oficiales o revisión humana.' },
+      { id: 'fc_c2', numero: '4.C2', text: '¿La persona puede pedir hablar con un funcionario? ¿Cómo?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Indica si la persona puede pasar a hablar con un funcionario, cómo lo pide y en qué horario. Si no existe esa opción, decláralo.' },
+      { id: 'fc_c3', numero: '4.C3', text: '¿Los textos, imágenes o documentos que entregamos indican que fueron generados con IA?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Piensa en lo que recibe una persona fuera de la conversación: una respuesta por correo, un informe o un resumen. Indica si llevan una marca o nota que diga que se usó IA.' },
+      { id: 'fc_c4', numero: '4.C4', text: '¿Los funcionarios usan el sistema para preparar documentos o respuestas? ¿Quién los revisa antes de enviarlos?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Indica si el sistema apoya el trabajo interno (redactar, resumir, buscar información) y cómo se revisa lo que produce antes de que llegue a una persona.' },
+      { id: 'fc_c5', numero: '4.C5', text: '¿Sobre qué temas responde el sistema, en qué idiomas y qué tipo de contenido genera? ¿Qué hace cuando le preguntan algo fuera de esos temas?', type: 'textarea', isRequired: true, iaGen: true,
+        // En el PDF va sólo en el Resumen, junto al aviso de IA: en una página se sabe que es IA y qué se le puede preguntar.
+        enFichaTras: 'res_q10',
+        tooltip: 'Indica los temas que cubre, los idiomas en que responde y si genera texto, imágenes o audio. Explica qué responde cuando la pregunta está fuera de su alcance. Esta respuesta se muestra en el Resumen junto al aviso de IA (1.10).' },
+    ],
+  },
+  {
+    // Sección 05 de la V3, escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    soloSi: { questionId: 'd00_q01', equals: 'Sí' },
+    avisoNoAplica: 'Solo para sistemas de riesgo',
+    id: 'clasificacion-decisiones',
+    title: 'Clasificación y decisiones',
+    questions: [
+      { id: 'cd_q01', numero: '5.1', text: '¿El SDA asigna categorías, perfiles o etiquetas a personas?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        tooltip: 'Por ejemplo: «aprobado», «alto riesgo», «prioritario».' },
+      { id: 'cd_q02', numero: '5.2', text: '¿Qué categorías asigna? Describe cada una e indica si alguna puede perjudicar a la persona.', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cd_q01', equals: 'Sí' }],
+        tooltip: 'Nombra cada categoría que asigna el SDA, explica qué significa y qué consecuencia tiene para la persona, sobre todo si alguna la perjudica.' },
+      { id: 'cd_q03', numero: '5.3', text: '¿Por qué estas categorías son necesarias para lograr el propósito del SDA?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cd_q01', equals: 'Sí' }],
+        tooltip: 'Explica por qué el SDA necesita clasificar a las personas para cumplir su propósito.' },
+      { id: 'cd_q04', numero: '5.4', text: '¿Cómo asigna el SDA cada categoría y qué datos pesan más?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cd_q01', equals: 'Sí' }],
+        tooltip: 'Explica el método en palabras simples (modelo estadístico, reglas, puntajes de corte) y ordena los datos de mayor a menor influencia, si lo sabes.' },
+      { id: 'cd_q05', numero: '5.5', text: '¿Cómo puede afectar a las personas la categoría asignada?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cd_q01', equals: 'Sí' }],
+        tooltip: 'Describe efectos positivos o negativos.' },
+      { id: 'cd_q06', numero: '5.6', text: '¿El SDA toma decisiones que cambian derechos u obligaciones de las personas o que las afectan de forma importante?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        tooltip: 'Por ejemplo: aprobar o rechazar un beneficio, o definir el orden de atención. Incluye las decisiones basadas en perfiles.' },
+      { id: 'cd_q07', numero: '5.7', text: '¿En qué ámbito afectan esas decisiones?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cd_q06', equals: 'Sí' }],
+        tooltip: 'Indica el derecho o el área de la vida de la persona que se ve afectada: salud, educación, beneficios sociales, trabajo, etc.' },
+      { id: 'cd_q08', numero: '5.8', text: '¿Por qué razón legal las personas no pueden oponerse a esta decisión automatizada?', type: 'select', isRequired: true,
+        options: ['Es necesaria para celebrar o cumplir un contrato con la persona', 'La persona dio su consentimiento previo y explícito', 'Una ley la autoriza expresamente', 'Ninguna: las personas sí pueden oponerse'],
+        dependsOn: [{ questionId: 'cd_q06', equals: 'Sí' }],
+        // TODO: opciones provisionales (basadas en la antigua pregunta de causales de oposición); confirmar con el equipo de contenido.
+        tooltip: 'Por regla general, una persona puede oponerse a que una decisión sobre ella se tome solo de forma automatizada, salvo en estos casos.' },
+      { id: 'cd_q09', numero: '5.9', text: 'Antes de que el SDA decida, ¿la persona puede entregar antecedentes o dar su opinión? ¿Cómo y cuándo?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cd_q06', equals: 'Sí' }],
+        tooltip: 'Indica si la persona puede entregar antecedentes o argumentos antes de la decisión, en qué etapa, por qué medio y con qué plazo.' },
+      { id: 'cd_q10', numero: '5.10', text: '¿Le avisamos a la persona que un sistema participa en la decisión sobre su caso?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cd_q06', equals: 'Sí' }],
+        tooltip: 'Indica si la persona sabe, antes de la decisión, que un sistema automatizado participa en la evaluación de su caso.' },
+      { id: 'cd_q11', numero: '5.11', text: '¿Le explicamos a la persona, en palabras simples, qué datos se usaron y qué pesó más en su caso?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cd_q06', equals: 'Sí' }],
+        tooltip: 'Indica si, una vez tomada la decisión, se le explica a la persona qué datos se usaron, cómo funciona el sistema en general y qué factores influyeron en su caso.' },
+      { id: 'cd_q12', numero: '5.12', text: '¿La persona puede pedir que un funcionario revise la decisión?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No', 'Una persona revisa siempre todos los resultados antes de que tengan efecto'],
+        // TODO: la tercera opción sale del tooltip; confirmar con el equipo de contenido.
+        tooltip: 'Indica si la persona puede pedir que un funcionario revise la decisión. Si una persona revisa siempre todos los resultados antes de que tengan efecto, elige esa opción.' },
+      { id: 'cd_q13', numero: '5.13', text: '¿Medimos si el SDA trata de forma distinta a grupos de personas? ¿Con qué resultado?', type: 'textarea', isRequired: true,
+        enlace: 'Enlace al informe (https://…)',
+        tooltip: 'Por ejemplo, comparando sus errores entre grupos por sexo, edad, territorio u origen. Si usaste la herramienta de Medición de Sesgos y Equidad de GobLab, agrega el enlace al informe.' },
+    ],
+  },
+  {
+    // Sección 06 de la V3, escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'eticas-advertencias',
+    title: 'Consideraciones éticas y advertencias',
+    questions: [
+      { id: 'ea_q01', numero: '6.1', text: '¿Qué riesgos identificamos en el uso del sistema?', type: 'textarea', isRequired: true,
+        tooltip: 'Por ejemplo: sesgos, falta de transparencia, exclusión de grupos, impacto social o ambiental.' },
+      { id: 'ea_q02', numero: '6.2', text: '¿Conocemos casos en que el sistema haya causado problemas? ¿Cómo los abordamos?', type: 'textarea', isRequired: true,
+        // Si el sistema aún no está en uso (0.5), se pregunta por lo encontrado en las pruebas.
+        variantes: [{ cuando: { questionId: 'd00_q05', in: ['En uso piloto: se usa en un grupo acotado de casos, oficinas o personas'] }, text: '¿Qué problemas encontramos en las pruebas y cómo los abordamos?' }],
+        tooltip: 'Describe situaciones en que el sistema cometió errores o tuvo efectos no deseados, y qué se hizo. Si está en piloto, describe lo que se encontró en las pruebas.' },
+      { id: 'ea_q03', numero: '6.3', text: '¿Qué medidas tomamos para reducir esos riesgos y qué riesgo queda?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica también el riesgo que permanece después de las medidas (riesgo residual).' },
+      { id: 'ea_q04', numero: '6.4', text: '¿Hay algún grupo importante que no esté bien representado en los datos? ¿Cuál?', type: 'textarea', isRequired: true,
+        tooltip: 'Piensa en grupos con pocos casos o ausentes, por territorio, edad, origen o nivel socioeconómico.' },
+      { id: 'ea_q05', numero: '6.5', text: '¿Hicimos una Evaluación de Impacto Algorítmico del sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        extrasSoloSi: 'Sí',
+        enlace: 'Enlace a la evaluación (https://…)',
+        adjuntos: true,
+        tooltip: 'Si usaste la Evaluación de Impacto Algorítmico de GobLab u otra, agrega el enlace o adjunta el resumen.' },
+      { id: 'ea_q06', numero: '6.6', text: '¿Qué recomendaciones damos para usar el sistema y qué pruebas faltan?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica cómo debe usarse el sistema para evitar errores (por ejemplo, siempre con revisión humana) y qué pruebas o mejoras quedan pendientes.' },
+      { id: 'ea_q07', numero: '6.7', text: '¿Hay otra consideración que debamos mencionar?', type: 'textarea', isRequired: false,
+        tooltip: 'Usa este espacio para cualquier aspecto ético relevante que no cubran las preguntas anteriores, como consultas a comités o a organizaciones.' },
+      { id: 'ea_q08', numero: '6.8', text: '¿Revisamos si el sistema responde peor a algunos grupos de personas? ¿Con qué resultado?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Por ejemplo, si responde peor a quien escribe con errores o en otro idioma, o a quien pregunta por temas de pueblos originarios, zonas rurales o personas mayores.' },
+    ],
+  },
+  {
+    // Sección 07 de la V3, escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'ciberseguridad-v3',
+    title: 'Ciberseguridad',
+    questions: [
+      { id: 'cs_q01', numero: '7.1', text: '¿Nuestra organización entrega un servicio esencial según la Ley Marco de Ciberseguridad?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        // TODO: confirmar con el equipo de contenido el texto completo de la nota («Sí, según la Ley 21.663, art. 4…»).
+        respuestaPorOrigen: { origen: 'Organismo público', valor: 'Sí', nota: 'Según la Ley 21.663 (art. 4), los servicios que prestan los organismos de la Administración del Estado son servicios esenciales.' },
+        tooltip: 'Si eres un organismo público, la respuesta aparece ya completada según la ley. Si no, indica si tu organización entrega un servicio esencial (por ejemplo, bajo concesión de servicio público o en sectores como energía, agua, transporte o salud).' },
+      { id: 'cs_q02', numero: '7.2', text: '¿La Agencia Nacional de Ciberseguridad (ANCI) calificó a nuestra organización como «operador de importancia vital»?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        tooltip: 'Es una calificación formal que la ANCI hace por resolución. Si no la hemos recibido, la respuesta es No.' },
+      { id: 'cs_q03', numero: '7.3', text: '¿El sistema está cubierto por el sistema de gestión de seguridad de la información (SGSI) de la institución?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si el sistema está incluido en el sistema de gestión de seguridad de la información (SGSI) de la institución. Basta declarar si existe esa cobertura.' },
+      { id: 'cs_q04', numero: '7.4', text: '¿Tenemos mecanismos formales para registrar y dar seguimiento a las acciones de ciberseguridad del sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si existen mecanismos institucionales formales (enmarcados en el SGSI u otro sistema equivalente) para registrar y dar seguimiento a acciones de ciberseguridad relacionadas con el sistema (por ejemplo, incidentes, controles, mejoras). No se deben detallar herramientas, bitácoras ni contenidos específicos.' },
+      { id: 'cs_q05', numero: '7.5', text: '¿Revisamos de forma continua la seguridad de las redes y sistemas, incluido el sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Se refiere a la existencia de procesos periódicos o continuos de revisión o monitoreo de seguridad aplicables al sistema. Basta con declarar su existencia y alcance general, sin describir métodos, frecuencias ni resultados técnicos.' },
+      { id: 'cs_q06', numero: '7.6', text: '¿Tenemos medidas para reducir el impacto y la propagación de un incidente de ciberseguridad?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si la institución ha definido medidas organizacionales y/o técnicas orientadas a mitigar impactos y evitar la propagación de incidentes que afecten al sistema. No se deben describir controles específicos ni configuraciones.' },
+      { id: 'cs_q07', numero: '7.7', text: '¿Tenemos procedimientos para identificar a las personas que podrían verse afectadas por un incidente de ciberseguridad?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Se refiere a la existencia de procedimientos que permitan identificar, a nivel general, a personas o grupos potencialmente afectados por incidentes asociados al sistema (por ejemplo, usuarios, beneficiarios, funcionarios), sin detallar criterios técnicos ni datos personales.' },
+      { id: 'cs_q08', numero: '7.8', text: '¿Tenemos programas formales de capacitación continua en ciberseguridad?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si existen programas institucionales de capacitación o sensibilización en ciberseguridad aplicables al personal que diseña, opera o utiliza el sistema. No es necesario detallar contenidos, periodicidad ni participantes.' },
+      { id: 'cs_q09', numero: '7.9', text: '¿Designamos formalmente a un delegado o delegada de ciberseguridad?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Se refiere a la designación institucional de un rol o función responsable de coordinar o supervisar materias de ciberseguridad. No se deben indicar nombres propios; basta identificar la existencia del rol.' },
+      { id: 'cs_q10', numero: '7.10', text: '¿Nos aplican normas sectoriales de ciberseguridad, además de la Ley Marco? ¿Cuáles?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si, además de la Ley Marco de Ciberseguridad, existen normas sectoriales (por ejemplo, financieras, sanitarias, energéticas u otras) aplicables al sistema o a la institución. Puedes mencionar el sector o norma de forma general.' },
+      { id: 'cs_q11', numero: '7.11', text: '¿Hicimos una evaluación de riesgos de ciberseguridad del sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Se refiere a la realización de una evaluación de riesgos de ciberseguridad que considere el contexto, finalidad y uso del sistema. No se deben informar resultados, matrices de riesgo ni vulnerabilidades identificadas.' },
+      { id: 'cs_q12', numero: '7.12', text: 'Si el componente de IA generativa falla, funciona mal o es manipulado, ¿puede afectar decisiones importantes o la entrega del servicio?', type: 'textarea', isRequired: true, iaGen: true,
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si se ha analizado el rol del componente generativo del sistema y su posible impacto en decisiones relevantes, servicios esenciales o funciones críticas. La respuesta debe ser descriptiva y de alto nivel.' },
+      { id: 'cs_q13', numero: '7.13', text: '¿Qué tipo de impacto podría tener un incidente?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Selecciona o describa las categorías generales de impacto que podrían producirse ante un incidente de ciberseguridad asociado al sistema. No se deben cuantificar daños ni detallar escenarios específicos.' },
+      { id: 'cs_q14', numero: '7.14', text: '¿Qué unidad es responsable de la seguridad del sistema y qué cargo la lidera?', type: 'textarea', isRequired: true,
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica la unidad u órgano institucional responsable de la seguridad del sistema y el cargo o rol asignado, sin identificar personas naturales. Esta información busca reforzar la rendición de cuentas institucional.' },
+      { id: 'cs_q15', numero: '7.15', text: '¿Tenemos planes de continuidad y recuperación ante incidentes que incluyan al sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Se refiere a la existencia de planes institucionales de continuidad y recuperación que incluyan al sistema. No se deben describir contenidos, escenarios ni tiempos de recuperación.' },
+      { id: 'cs_q16', numero: '7.16', text: '¿El sistema depende de infraestructura identificada como activo crítico de la institución?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si la infraestructura de la que depende el sistema está identificada como activo crítico de la institución. No detalles infraestructuras, ubicaciones ni arquitecturas.' },
+      { id: 'cs_q17', numero: '7.17', text: '¿Nuestros planes de continuidad y recuperación están certificados según el artículo 28 de la Ley Marco de Ciberseguridad?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Esta pregunta aplica solo a operadores de importancia vital. Indica si los planes de continuidad y recuperación han sido certificados conforme a la normativa vigente, sin adjuntar certificados ni antecedentes técnicos.' },
+      { id: 'cs_q18', numero: '7.18', text: '¿Hacemos pruebas periódicas de seguridad (auditorías, pruebas de penetración, simulacros)?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Se refiere a la existencia de procesos periódicos de evaluación o prueba de la seguridad del sistema. No se deben indicar tipos específicos de pruebas, fechas, resultados ni metodologías.' },
+      { id: 'cs_q19', numero: '7.19', text: '¿Evaluamos periódicamente la seguridad del sistema según nuestras políticas internas?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si el sistema está sujeto a evaluaciones periódicas de seguridad en el marco de las políticas internas de la institución. La respuesta debe limitarse a declarar su existencia.' },
+      { id: 'cs_q20', numero: '7.20', text: '¿Tenemos un protocolo formal para detectar, gestionar y notificar incidentes de ciberseguridad del sistema?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Un protocolo formal es un procedimiento documentado (no una práctica informal) que define cómo la organización detecta, contiene, evalúa y notifica incidentes de ciberseguridad que afecten al sistema, incluyendo: roles y responsables designados, plazos de notificación a la autoridad competente y a los titulares afectados (cuando corresponda), criterios para clasificar la gravedad del incidente, medidas de contención y mitigación, y registro/trazabilidad de lo ocurrido y de las acciones tomadas.' },
+      { id: 'cs_q21', numero: '7.21', text: '¿Definimos categorías generales de incidentes relevantes según la normativa vigente?', type: 'radio', isRequired: true,
+        options: ['Sí', 'No'],
+        dependsOn: [{ questionId: 'cs_q02', equals: 'Sí' }],
+        tooltip: 'Indica si la institución ha definido categorías generales de incidentes relevantes asociables al sistema, en línea con la normativa de ciberseguridad. No se deben detallar tipologías técnicas ni umbrales de reporte.' },
+      { id: 'cs_q22', numero: '7.22', text: '¿Qué medidas tenemos para evitar que el sistema sea manipulado para dar respuestas indebidas o revelar información?', type: 'textarea', isRequired: true, iaGen: true,
+        tooltip: 'Por ejemplo, instrucciones escondidas en una pregunta o en un documento que intentan saltarse las reglas del sistema. Describe las medidas en general, sin detalles técnicos que faciliten un ataque.' },
+    ],
+  },
+  {
+    // Sección 08 de la V3, escrita a mano: si se regenera este archivo hay que reaplicarla.
+    soloContexto: 'chile',
+    id: 'monitoreo-vigilancia',
+    title: 'Monitoreo y vigilancia',
+    questions: [
+      { id: 'mv_q01', numero: '8.1', text: '¿Cómo monitoreamos el sistema una vez en uso y cada cuánto?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica quién revisa su funcionamiento, con qué frecuencia y qué pasa si detectamos un problema.' },
+      { id: 'mv_q02', numero: '8.2', text: '¿Cómo pueden las personas opinar sobre el sistema o participar en su mejora?', type: 'textarea', isRequired: true,
+        tooltip: 'Indica los canales para que las personas opinen sobre el sistema (encuestas, consultas, mesas de trabajo) y cómo se usan sus opiniones.' },
+      { id: 'mv_q03', numero: '8.3', text: '¿Hay información sobre el sistema que no podemos publicar? ¿Cuál y por qué?', type: 'textarea', isRequired: true,
+        tooltip: 'Por ejemplo, detalles protegidos por contrato con el proveedor, secreto comercial o seguridad. Indica la razón legal o contractual.' },
+      { id: 'mv_q04', numero: '8.4', text: '¿Cada cuánto revisaremos y actualizaremos esta ficha?', type: 'textarea', isRequired: true,
+        tooltip: 'Actualízala también cada vez que cambie la versión del sistema o su uso.' },
+    ],
+  },
+  {
+    // Estructura original: el contexto internacional no cambia con la V3.
+    soloContexto: 'internacional',
     id: 'vision-general',
     title: 'Visión general',
     questions: [
@@ -125,6 +634,7 @@ export const sections: Section[] = [
     ],
   },
   {
+    soloContexto: 'internacional',
     id: 'detalles-modelo',
     title: 'Detalles del modelo',
     questions: [
@@ -174,12 +684,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'clasificacion',
     title: 'Clasificación',
     questions: [
       {
         id: 'd03_q01',
-        numero: '3.1',
+        numero: '4.1',
         text: '¿El SDA categoriza, clasifica o elabora perfiles o etiquetas de individuos?',
         type: 'radio',
         options: [
@@ -192,7 +704,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd03_q02',
-        numero: '3.2',
+        numero: '4.2',
         text: '¿Cuáles son esos perfiles o categorías? Describa brevemente cada uno.Si dentro de estas categorias se encuentra una decisión negativa que afecte al usuario, especifiquelo.',
         type: 'textarea',
         isRequired: true,
@@ -205,7 +717,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd03_q03',
-        numero: '3.3',
+        numero: '4.3',
         text: 'Indique el motivo o fundamento en virtud de los que la categoría es relevante para que el SDA alcance sus resultados',
         type: 'textarea',
         isRequired: false,
@@ -218,7 +730,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd03_q04',
-        numero: '3.4',
+        numero: '4.4',
         text: 'Indique la metodología que utiliza el SDA para asignar las categorías.',
         type: 'textarea',
         isRequired: false,
@@ -231,7 +743,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd03_q05',
-        numero: '3.5',
+        numero: '4.5',
         text: 'Indique el efecto de las variables en la asignación de categorías.',
         type: 'textarea',
         isRequired: false,
@@ -244,7 +756,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd03_q06',
-        numero: '3.6',
+        numero: '4.6',
         text: 'Consecuencias previstas que el uso de datos personales en el contexto del SDA puede tener en el titular de datos',
         type: 'textarea',
         isRequired: true,
@@ -257,7 +769,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd03_q07',
-        numero: '3.7',
+        numero: '4.7',
         text: '¿Por qué la categoría, perfil o prioridad es relevante para que el modelo alcance sus resultados?',
         type: 'textarea',
         isRequired: false,
@@ -270,6 +782,8 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'legal',
     title: 'Legal',
     questions: [
@@ -277,7 +791,7 @@ export const sections: Section[] = [
       /* ── Datos personales ── */
       {
         id: 'd04_q01',
-        numero: '4.1',
+        numero: '5.1',
         text: '¿El SDA utiliza datos personales?',
         type: 'radio',
         options: [
@@ -290,7 +804,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q02',
-        numero: '4.2',
+        numero: '5.2',
         text: 'Indique las categorías de datos personales utilizados.',
         type: 'textarea',
         isRequired: true,
@@ -303,7 +817,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q03',
-        numero: '4.3',
+        numero: '5.3',
         text: 'Si se utiliza IA generativa, ¿en qué etapa(s) del ciclo de vida se encuentra el tratamiento de datos personales?',
         type: 'textarea',
         isRequired: false,
@@ -315,7 +829,7 @@ export const sections: Section[] = [
       /* ── Datos sensibles ── */
       {
         id: 'd04_q04',
-        numero: '4.4',
+        numero: '5.4',
         text: '¿El sistema (SDA) utiliza datos sensibles?',
         type: 'radio',
         options: [
@@ -328,7 +842,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q05',
-        numero: '4.5',
+        numero: '5.5',
         text: 'Indique qué datos o categorías de datos sensibles se usan.',
         type: 'textarea',
         isRequired: true,
@@ -341,7 +855,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q06',
-        numero: '4.6',
+        numero: '5.6',
         text: '¿Alguno de los datos sensibles indicados corresponde a datos de salud (diagnósticos, condiciones de salud, historial clínico, u otros datos relativos a la salud)?',
         type: 'radio',
         options: [
@@ -357,7 +871,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q07',
-        numero: '4.7',
+        numero: '5.7',
         text: '¿ El titular entregó su consentimiento en forma expresa, otorgado a través de una declaración escrita, verbal o por un medio tecnológico equivalente?',
         type: 'radio',
         options: [
@@ -373,7 +887,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q08',
-        numero: '4.8',
+        numero: '5.8',
         text: 'Si no hay consentimiento expreso para el tratamiento de datos sensibles, seleccione la(s) causal(es) habilitante(s) que apliquen (puede marcar más de una):',
         type: 'multiselect',
         options: [
@@ -396,7 +910,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q09',
-        numero: '4.9',
+        numero: '5.9',
         text: 'Si el dato sensible es de salud y seleccionó la causal F en la pregunta anterior, indique cuál de las siguientes excepciones específicas ampara el tratamiento (seleccione solo una):',
         type: 'select',
         options: [
@@ -439,7 +953,7 @@ export const sections: Section[] = [
       /* ── Decisiones automatizadas con efectos jurídicos significativos ── */
       {
         id: 'd04_q10',
-        numero: '4.10',
+        numero: '5.10',
         text: '¿El SDA toma decisiones basadas en tratamiento automatizado (incluido perfilamiento) que produzcan efectos jurídicos o afecten significativamente al titular?',
         type: 'radio',
         options: [
@@ -452,7 +966,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q11',
-        numero: '4.11',
+        numero: '5.11',
         text: '¿En qué ámbito se producen esos efectos?',
         type: 'textarea',
         isRequired: true,
@@ -465,7 +979,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q12',
-        numero: '4.12',
+        numero: '5.12',
         text: '¿Aplica alguna causal que exima del derecho a oposición? Seleccione la(s) que apliquen.',
         type: 'multiselect',
         options: [
@@ -482,7 +996,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q13',
-        numero: '4.13',
+        numero: '5.13',
         text: '(A) ¿La utilización del SDA es necesaria para la celebración/ejecución del contrato?',
         type: 'radio',
         options: [
@@ -498,7 +1012,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q14',
-        numero: '4.14',
+        numero: '5.14',
         text: 'Explique la relación directa con el objeto del contrato y por qué no es posible sin SDA.',
         type: 'textarea',
         isRequired: true,
@@ -511,7 +1025,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q15',
-        numero: '4.15',
+        numero: '5.15',
         text: '(b) ¿Existe consentimiento previo e inequívoco (verbal, escrito o electrónico equivalente)?',
         type: 'radio',
         options: [
@@ -527,7 +1041,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q16',
-        numero: '4.16',
+        numero: '5.16',
         text: '(c) ¿Existe una ley que autorice expresamente el uso del SDA?',
         type: 'radio',
         options: [
@@ -545,7 +1059,7 @@ export const sections: Section[] = [
       /* ── Base licitud: consentimiento ── */
       {
         id: 'd04_q17',
-        numero: '4.17',
+        numero: '5.17',
         text: '¿Cuál es la base de licitud del tratamiento de datos personales por parte del SDA?',
         type: 'select',
         options: [
@@ -561,7 +1075,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q18',
-        numero: '4.18',
+        numero: '5.18',
         text: '¿El consentimiento es libre, informado y específico en cuanto a sus finalidades?',
         type: 'radio',
         options: [
@@ -577,7 +1091,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q19',
-        numero: '4.19',
+        numero: '5.19',
         text: '¿El consentimiento es otorgado por un mandatario o representante del titular?',
         type: 'radio',
         options: [
@@ -593,7 +1107,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q20',
-        numero: '4.20',
+        numero: '5.20',
         text: 'Si el consentimiento lo entrega un mandatario, ¿está expresamente premunido de esta facultad?',
         type: 'radio',
         options: [
@@ -609,7 +1123,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q21',
-        numero: '4.21',
+        numero: '5.21',
         text: '¿El medio para otorgar el consentimiento es expedito, fidedigno, gratuito y permanentemente disponible?',
         type: 'radio',
         options: [
@@ -625,7 +1139,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q22',
-        numero: '4.22',
+        numero: '5.22',
         text: '¿Puede el titular revocar el consentimiento en cualquier momento y sin expresión de causa, por medios similares a los usados para otorgarlo?',
         type: 'radio',
         options: [
@@ -643,7 +1157,7 @@ export const sections: Section[] = [
       /* ── Base de Licitud: Ley ── */
       {
         id: 'd04_q23',
-        numero: '4.23',
+        numero: '5.23',
         text: 'Cuando la ley es la base de licitud, ¿dispone del empleo de salvaguardas a los derechos y libertades del titular?',
         type: 'radio',
         options: [
@@ -661,7 +1175,7 @@ export const sections: Section[] = [
       /* ── Procedimiento y evaluación de riesgo ── */
       {
         id: 'd04_q24',
-        numero: '4.24',
+        numero: '5.24',
         text: '¿Existe un procedimiento interno para gestionar solicitudes de oposición?',
         type: 'radio',
         options: [
@@ -677,7 +1191,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q25',
-        numero: '4.25',
+        numero: '5.25',
         text: '¿Se realizó una Evaluación de Impacto en Protección de Datos (EIPD/DPIA) antes de implementar el SDA?',
         type: 'radio',
         options: [
@@ -692,7 +1206,7 @@ export const sections: Section[] = [
       /* ── Salvaguardas generales (aplica siempre en casos de SDA) ── */
       {
         id: 'd04_q26',
-        numero: '4.26',
+        numero: '5.26',
         text: '¿Existe mecanismo de revisión humana posterior que puede modificar decisiones automatizadas?',
         type: 'radio',
         options: [
@@ -705,7 +1219,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q27',
-        numero: '4.27',
+        numero: '5.27',
         text: '¿Está la persona revisora facultada para cambiar el resultado?',
         type: 'radio',
         options: [
@@ -720,7 +1234,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q28',
-        numero: '4.28',
+        numero: '5.28',
         text: '¿En qué momento se inserta esa revisión?',
         type: 'radio',
         options: [
@@ -736,7 +1250,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q29',
-        numero: '4.29',
+        numero: '5.29',
         text: '¿Se registra traza de esa intervención humana?',
         type: 'radio',
         options: [
@@ -752,7 +1266,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q30',
-        numero: '4.30',
+        numero: '5.30',
         text: '¿Se habilita un canal para que el titular aporte información o argumentos antes de la decisión?',
         type: 'radio',
         options: [
@@ -765,7 +1279,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q31',
-        numero: '4.31',
+        numero: '5.31',
         text: '¿Cuándo (fase del proceso) y cómo (plazo, formato) puede hacerlo?',
         type: 'textarea',
         isRequired: true,
@@ -777,7 +1291,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q32',
-        numero: '4.32',
+        numero: '5.32',
         text: '¿Se provee al titular, antes de la decisión, información de que existe una decisión automatizada?',
         type: 'radio',
         options: [
@@ -790,7 +1304,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q33',
-        numero: '4.33',
+        numero: '5.33',
         text: '¿Se entrega información significativa sobre la lógica aplicada, datos usados, consecuencias previstas y factores determinantes?',
         type: 'textarea',
         isRequired: true,
@@ -803,7 +1317,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd04_q34',
-        numero: '4.34',
+        numero: '5.34',
         text: '¿Se mantienen publicaciones públicas de políticas de tratamiento, existencia de decisiones automatizadas, versiones y parámetros clave del modelo?',
         type: 'textarea',
         isRequired: true,
@@ -814,7 +1328,7 @@ export const sections: Section[] = [
       /* ── Deber de información y transparencia ── */
       {
         id: 'd04_q35',
-        numero: '4.35',
+        numero: '5.35',
         text: '¿Se publica de forma permanente (sitio web u otro medio equivalente) la información mínima del deber de información y transparencia (art. 14 ter)? Marque todas las que aplique y adjunte enlace/evidencia.',
         type: 'multiselect',
         options: [
@@ -838,12 +1352,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'ciberseguridad',
     title: 'Ciberseguridad',
     questions: [
       {
         id: 'd05_q01',
-        numero: '5.1',
+        numero: '6.1',
         text: '¿El organismo que implementará el proyecto es servicio esencial según el Art. 2 N°12 de la Ley Marco de Ciberseguridad?',
         type: 'radio',
         options: [
@@ -861,7 +1377,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q02',
-        numero: '5.2',
+        numero: '6.2',
         text: '¿El organismo es operador de importancia vital según resolución de la Agencia Nacional de Ciberseguridad (ANCI)?',
         type: 'radio',
         options: [
@@ -883,7 +1399,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q03',
-        numero: '5.3',
+        numero: '6.3',
         text: '¿El sistema de IA se encuentra cubierto por un sistema de gestión de seguridad de la información (SGSI) implementado por la institución?',
         type: 'textarea',
         isRequired: true,
@@ -895,7 +1411,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q04',
-        numero: '5.4',
+        numero: '6.4',
         text: '¿La institución cuenta con mecanismos formales para el registro y seguimiento de acciones de ciberseguridad asociadas al sistema, conforme a su SGSI?',
         type: 'textarea',
         isRequired: true,
@@ -907,7 +1423,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q05',
-        numero: '5.5',
+        numero: '6.5',
         text: '¿Se realizan revisiones continuas de redes, sistemas informáticos y sistemas basados en IA?',
         type: 'textarea',
         isRequired: true,
@@ -919,7 +1435,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q06',
-        numero: '5.6',
+        numero: '6.6',
         text: '¿Existen medidas necesarias para reducir el impacto y la propagación de un incidente de ciberseguridad?',
         type: 'textarea',
         isRequired: true,
@@ -931,7 +1447,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q07',
-        numero: '5.7',
+        numero: '6.7',
         text: '¿Existen procedimientos para identificar a personas potencialmente afectadas por un incidente de ciberseguridad?',
         type: 'textarea',
         isRequired: true,
@@ -943,7 +1459,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q08',
-        numero: '5.8',
+        numero: '6.8',
         text: '¿La organización cuenta con programas formales de capacitación continua en ciberseguridad?',
         type: 'textarea',
         isRequired: true,
@@ -955,7 +1471,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q09',
-        numero: '5.9',
+        numero: '6.9',
         text: '¿Se ha designado formalmente un/a delegado/a de ciberseguridad?',
         type: 'textarea',
         isRequired: true,
@@ -967,7 +1483,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q10',
-        numero: '5.10',
+        numero: '6.10',
         text: '¿Existen regulaciones sectoriales de ciberseguridad que le sean aplicables?',
         type: 'textarea',
         isRequired: true,
@@ -979,7 +1495,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q11',
-        numero: '5.11',
+        numero: '6.11',
         text: '¿Se ha realizado una evaluación de riesgos de ciberseguridad asociada al sistema?',
         type: 'textarea',
         isRequired: true,
@@ -991,7 +1507,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q12',
-        numero: '5.12',
+        numero: '6.12',
         text: '¿La indisponibilidad, degradación o manipulación del componente generativo puede afectar decisiones críticas o la prestación del servicio?',
         type: 'textarea',
         isRequired: true,
@@ -1003,7 +1519,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q13',
-        numero: '5.13',
+        numero: '6.13',
         text: '¿Qué tipo de impacto se ha identificado en caso de incidente (operacionales, sociales, económicos, institucionales)?',
         type: 'textarea',
         isRequired: true,
@@ -1015,7 +1531,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q14',
-        numero: '5.14',
+        numero: '6.14',
         text: '¿Qué unidad u órgano es responsable de la seguridad del sistema? ¿Quién es responsable dentro de dicha unidad u órgano (cargo)?',
         type: 'textarea',
         isRequired: true,
@@ -1027,7 +1543,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q15',
-        numero: '5.15',
+        numero: '6.15',
         text: '¿Existen planes de continuidad operativa y recuperación ante incidentes que consideren este sistema de IA?',
         type: 'textarea',
         isRequired: true,
@@ -1039,7 +1555,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q16',
-        numero: '5.16',
+        numero: '6.16',
         text: '¿El proyecto incorpora o depende de infraestructura tecnológica que ha sido considerada en los procesos institucionales de identificación de activos críticos?',
         type: 'textarea',
         isRequired: true,
@@ -1051,7 +1567,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q17',
-        numero: '5.17',
+        numero: '6.17',
         text: 'En caso de ser operador de importancia vital, ¿dichos planes han sido certificados conforme al artículo 28 de la Ley Marco de Ciberseguridad?',
         type: 'textarea',
         isRequired: true,
@@ -1070,7 +1586,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q18',
-        numero: '5.18',
+        numero: '6.18',
         text: '¿Se realizan pruebas periódicas de seguridad (auditorías, tests de penetración, simulacros)?',
         type: 'textarea',
         isRequired: true,
@@ -1082,7 +1598,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q19',
-        numero: '5.19',
+        numero: '6.19',
         text: '¿La institución realiza evaluaciones periódicas de seguridad sobre el sistema de IA conforme a sus políticas internas?',
         type: 'textarea',
         isRequired: true,
@@ -1094,7 +1610,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q20',
-        numero: '5.20',
+        numero: '6.20',
         text: '¿Existe un protocolo formal de detección, gestión y notificación de incidentes de ciberseguridad aplicable a este sistema?',
         type: 'textarea',
         isRequired: true,
@@ -1106,7 +1622,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd05_q21',
-        numero: '5.21',
+        numero: '6.21',
         text: '¿Se han definido categorías generales de incidentes relevantes, conforme a la normativa vigente, sin perjuicio de su tratamiento reservado?',
         type: 'textarea',
         isRequired: true,
@@ -1119,12 +1635,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'propiedad-intelectual',
     title: 'Propiedad intelectual',
     questions: [
       {
         id: 'd06_q01',
-        numero: '6.1',
+        numero: '7.1',
         text: 'Respecto a los insumos, ¿El sistema utiliza obras, bases de datos o contenidos protegidos por derecho de autor o derechos conexos?',
         type: 'textarea',
         isRequired: true,
@@ -1132,7 +1650,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q02',
-        numero: '6.2',
+        numero: '7.2',
         text: 'En caso afirmativo, ¿qué categorías generales se utilizan? (texto, imágenes, audio, video, software, bases de datos).',
         type: 'textarea',
         isRequired: true,
@@ -1140,7 +1658,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q03',
-        numero: '6.3',
+        numero: '7.3',
         text: '¿Los contenidos provienen de dominio público, licencias abiertas (especificar tipo),\nlicencias propietarias, excepciones y limitaciones legales?',
         type: 'textarea',
         isRequired: true,
@@ -1148,7 +1666,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q04',
-        numero: '6.4',
+        numero: '7.4',
         text: '¿Existen restricciones contractuales adicionales en materia de PI impuestas por proveedores?',
         type: 'textarea',
         isRequired: true,
@@ -1156,7 +1674,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q05',
-        numero: '6.5',
+        numero: '7.5',
         text: '¿Qué licencias rigen los contenidos utilizados para entrenamiento, ajuste fino o recuperación (RAG)? ¿Se ha verificado la compatibilidad entre dichas licencias y el uso institucional o la eventual publicación de outputs?',
         type: 'textarea',
         isRequired: true,
@@ -1164,7 +1682,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q06',
-        numero: '6.6',
+        numero: '7.6',
         text: '¿Los outputs generados por el sistema pueden incorporar elementos protegidos preexistentes?',
         type: 'textarea',
         isRequired: true,
@@ -1172,7 +1690,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q07',
-        numero: '6.7',
+        numero: '7.7',
         text: '¿Existe riesgo de generación de obras sustancialmente similares a obras protegidas?',
         type: 'textarea',
         isRequired: true,
@@ -1180,7 +1698,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q08',
-        numero: '6.8',
+        numero: '7.8',
         text: '¿Quién es titular de los derechos (si los hay) sobre los outputs generados en el contexto institucional?',
         type: 'textarea',
         isRequired: true,
@@ -1188,7 +1706,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q09',
-        numero: '6.9',
+        numero: '7.9',
         text: '¿Existen restricciones para la reutilización, publicación o licenciamiento de los outputs?',
         type: 'textarea',
         isRequired: true,
@@ -1196,7 +1714,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd06_q10',
-        numero: '6.10',
+        numero: '7.10',
         text: '¿Se han implementado medidas técnicas o procedimentales para evitar la memorización de obras protegidas,\nprevenir infracciones por similitud sustancial, filtrar contenidos con restricciones de uso?',
         type: 'textarea',
         isRequired: true,
@@ -1205,12 +1723,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'consideraciones-eticas',
     title: 'Consideraciones éticas',
     questions: [
       {
         id: 'd07_q01',
-        numero: '7.1',
+        numero: '8.1',
         text: 'Describe los posibles riesgos éticos identificados en relación a la implementación del proyecto',
         type: 'textarea',
         isRequired: false,
@@ -1219,7 +1739,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd07_q02',
-        numero: '7.2',
+        numero: '8.2',
         text: '¿Se conocen casos de uso particulares que sean problemáticos para la institución, sus usuarios o las personas afectadas por el SDA? Descríbelos y explica cómo se abordan esos casos',
         type: 'textarea',
         isRequired: false,
@@ -1228,7 +1748,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd07_q03',
-        numero: '7.3',
+        numero: '8.3',
         text: '¿Qué medidas y acciones se realizaron para mitigar posibles riesgos éticos?',
         type: 'textarea',
         isRequired: false,
@@ -1237,7 +1757,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd07_q04',
-        numero: '7.4',
+        numero: '8.4',
         text: 'De existir alguna otra consideración ética adicional que se haya tenido en cuenta durante el desarrollo y operacionalización del SDA, indicar en este apartado.',
         type: 'textarea',
         isRequired: false,
@@ -1247,12 +1767,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'metricas',
     title: 'Métricas de rendimiento',
     questions: [
       {
         id: 'd08_q01',
-        numero: '8.1',
+        numero: '9.1',
         text: '¿Qué métricas se utilizan para medir el desempeño del SDA?',
         type: 'textarea',
         isRequired: true,
@@ -1261,7 +1783,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd08_q02',
-        numero: '8.2',
+        numero: '9.2',
         text: '¿A partir de que valor se considera que se obtiene un buen desempeño? Contestar para cada métrica establecida',
         type: 'textarea',
         isRequired: false,
@@ -1270,7 +1792,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd08_q03',
-        numero: '8.3',
+        numero: '9.3',
         text: '¿Qué valor se obtuvo en la medición de dicha métrica? Contestar para cada métrica',
         type: 'textarea',
         isRequired: false,
@@ -1279,7 +1801,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd08_q04',
-        numero: '8.4',
+        numero: '9.4',
         text: '¿Por qué se decide usar estas métricas frente a otras?',
         type: 'textarea',
         isRequired: false,
@@ -1289,12 +1811,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'datos-entrenamiento',
     title: 'Datos de entrenamiento',
     questions: [
       {
         id: 'd09_q01',
-        numero: '9.1',
+        numero: '10.1',
         text: '¿Qué datos se utilizaron para el entrenamiento del SDA?',
         type: 'textarea',
         isRequired: true,
@@ -1303,7 +1827,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd09_q02',
-        numero: '9.2',
+        numero: '10.2',
         text: 'Indique los pasos de preprocesamiento aplicados a los datos',
         type: 'textarea',
         isRequired: true,
@@ -1312,7 +1836,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd09_q03',
-        numero: '9.3',
+        numero: '10.3',
         text: '¿Por qué se decidió usar estos datos para el SDA?',
         type: 'textarea',
         isRequired: true,
@@ -1322,12 +1846,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'datos-evaluacion',
     title: 'Datos de evaluación',
     questions: [
       {
         id: 'd10_q01',
-        numero: '10.1',
+        numero: '11.1',
         text: '¿Qué datos se utilizaron para evaluar el SDA?',
         type: 'textarea',
         isRequired: true,
@@ -1336,7 +1862,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd10_q02',
-        numero: '10.2',
+        numero: '11.2',
         text: 'Indique los pasos de preprocesamiento aplicados a los datos',
         type: 'textarea',
         isRequired: false,
@@ -1346,12 +1872,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'advertencias',
     title: 'Advertencias y recomendaciones',
     questions: [
       {
         id: 'd11_q01',
-        numero: '11.1',
+        numero: '12.1',
         text: '¿Los resultados de implementación del SDA sugieren alguna prueba adicional? Descríbelas.',
         type: 'textarea',
         isRequired: false,
@@ -1360,7 +1888,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd11_q02',
-        numero: '11.2',
+        numero: '12.2',
         text: '¿Existe algún grupo relevante que no está representado en el conjunto de datos utilizado en el SDA? Si es así, descríbalo.',
         type: 'textarea',
         isRequired: false,
@@ -1369,7 +1897,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd11_q03',
-        numero: '11.3',
+        numero: '12.3',
         text: '¿Existen recomendaciones adicionales para el uso del SDA en el proyecto?',
         type: 'textarea',
         isRequired: false,
@@ -1378,7 +1906,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd11_q04',
-        numero: '11.4',
+        numero: '12.4',
         text: '¿Cuáles son las características ideales de un conjunto de datos para este SDA?',
         type: 'textarea',
         isRequired: true,
@@ -1388,12 +1916,14 @@ export const sections: Section[] = [
     ],
   },
   {
+    // Sólo internacional: en Chile la reemplazan las secciones de la V3.
+    soloContexto: 'internacional',
     id: 'reclamacion',
     title: 'Reclamación',
     questions: [
       {
         id: 'd12_q01',
-        numero: '12.1',
+        numero: '13.1',
         text: '¿Existe una vía de reclamación a la que las personas puedan acceder para obetener más información del SDA o hacer llegar reclamos por sus decisiones?',
         type: 'radio',
         options: [
@@ -1405,7 +1935,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd12_q02',
-        numero: '12.2',
+        numero: '13.2',
         text: '¿Cuál es la forma de acceder a la vía de reclamación?',
         type: 'textarea',
         isRequired: true,
@@ -1418,7 +1948,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd12_q03',
-        numero: '12.3',
+        numero: '13.3',
         text: '¿Puede el titular solicitar revisión de la decisión?',
         type: 'radio',
         options: [
@@ -1430,7 +1960,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd12_q04',
-        numero: '12.4',
+        numero: '13.4',
         text: '¿Cuál es el procedimiento?',
         type: 'textarea',
         isRequired: true,
@@ -1441,7 +1971,7 @@ export const sections: Section[] = [
       },
       {
         id: 'd12_q05',
-        numero: '12.5',
+        numero: '13.5',
         text: '¿Cómo se comunica esa posibilidad al titular?',
         type: 'textarea',
         isRequired: true,

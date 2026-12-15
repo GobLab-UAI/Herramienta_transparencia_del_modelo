@@ -17,7 +17,9 @@ import Link from 'next/link'
 import { T, SERIF, MONO } from '@/lib/civic'
 import { I } from '@/components/civic-icons'
 import { FeedbackPill } from '@/components/FeedbackPill'
-import { sections } from '@/data/sections'
+import { numeroSeccion } from '@/data/sections'
+import { seccionesDe } from '@/data/secciones'
+import { ORIGEN_STORAGE_KEY } from '@/data/question-types'
 import { trackToolStart, registerToolUser } from '@/lib/analytics'
 import { CONTEXTOS, CONTEXTO_DEFAULT, CONTEXTO_STORAGE_KEY, type Contexto } from '@/lib/contexto'
 
@@ -44,11 +46,12 @@ const GRAPH_LABELS: Record<string, string> = {
   'Datos de entrenamiento': 'Datos de · entrenamiento',
   'Datos de evaluación': 'Datos de · evaluación',
   'Métricas de desempeño': 'Métricas de · desempeño',
-  'Detalles del modelo': 'Detalles del · modelo',
+  'Visión general y detalles del sistema': 'Visión general y · detalles del sistema',
 }
 
 /* ── Grafo radial de las secciones del cuestionario ───────────────── */
-function SectionGraph() {
+function SectionGraph({ contexto }: { contexto: Contexto }) {
+  const sections = seccionesDe(contexto)
   const CX = 400, CY = 400, R = 180
   // Las coordenadas se redondean a propósito: sin esto, el servidor y el
   // navegador serializan los flotantes de cos/sin con distinta precisión y React
@@ -57,7 +60,7 @@ function SectionGraph() {
   const nodes = sections.map((s, i) => {
     const angle = (i / sections.length) * Math.PI * 2 - Math.PI / 2
     return {
-      n: String(i + 1).padStart(2, '0'),
+      n: numeroSeccion(i, contexto),
       title: GRAPH_LABELS[s.title] ?? s.title,
       x: r2(CX + Math.cos(angle) * R),
       y: r2(CY + Math.sin(angle) * R),
@@ -136,7 +139,7 @@ function SectionGraph() {
 }
 
 /* ── Contenido de la portada ──────────────────────────────────────── */
-const WHY_CARDS = [
+const whyCards = (nSecciones: number) => [
   {
     icon: I.target,
     q: '¿Por qué utilizarla?',
@@ -150,7 +153,7 @@ const WHY_CARDS = [
     icon: I.doc,
     q: '¿En qué consiste?',
     items: [
-      `Un cuestionario de ${sections.length} secciones que recorre el ciclo de vida del SDA: propósito, datos, métricas, consideraciones éticas y vías de reclamación.`,
+      `Un cuestionario de ${nSecciones} secciones que recorre el ciclo de vida del SDA: propósito, datos, métricas, consideraciones éticas y vías de reclamación.`,
       'Cada pregunta trae una ayuda con ejemplos para orientar la respuesta.',
     ],
   },
@@ -214,7 +217,6 @@ export default function LandingPage() {
   const [starting, setStarting] = useState(false)
   const [contexto, setContexto] = useState<Contexto>(CONTEXTO_DEFAULT)
   const router = useRouter()
-  const VERSION = process.env.NEXT_PUBLIC_VERSION || '0.0.0'
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -223,6 +225,8 @@ export default function LandingPage() {
 
     localStorage.setItem('userEmail', email)
     localStorage.setItem(CONTEXTO_STORAGE_KEY, contexto)
+    // Queda sólo en este navegador: la 7.1 de Chile se completa sola si es «Organismo público».
+    if (origin) localStorage.setItem(ORIGEN_STORAGE_KEY, origin)
     const savedAnswers = localStorage.getItem(`answers_${email}`)
     if (savedAnswers) localStorage.setItem('currentAnswers', savedAnswers)
 
@@ -257,7 +261,7 @@ export default function LandingPage() {
       <section className="ft-hero" style={{ background: T.rosePaper, borderBottom: `1px solid ${T.roseLight}` }}>
         <div className="ft-hero-copy" style={{ padding: '48px 44px 44px', display: 'flex', flexDirection: 'column', justifyContent: 'center', borderRight: `1px solid ${T.roseLight}` }}>
           <div style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 8, padding: '4px 12px', borderRadius: 99, background: '#fff', color: T.burgundy, fontSize: 11, fontWeight: 600, letterSpacing: 0.4, marginBottom: 18, border: `1px solid ${T.roseLight}` }}>
-            <span style={{ width: 6, height: 6, background: T.rose, borderRadius: 99 }} /> Herramienta · v{VERSION} · {sections.length} secciones
+            <span style={{ width: 6, height: 6, background: T.rose, borderRadius: 99 }} /> Herramienta · {seccionesDe(contexto).length} secciones
           </div>
           <h1 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: 'clamp(34px, 4vw, 52px)', lineHeight: 1.02, margin: '0 0 16px', letterSpacing: -1.5, color: T.ink }}>
             Ficha de<br /><em style={{ color: T.burgundy }}>transparencia</em> algorítmica.
@@ -267,7 +271,7 @@ export default function LandingPage() {
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 480 }}>
-            {WHY_CARDS.map((card, ci) => (
+            {whyCards(seccionesDe(contexto).length).map((card, ci) => (
               <div key={ci} style={{ background: '#fff', border: `1px solid ${T.roseLight}`, borderRadius: 12, padding: '14px 16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <div style={{ width: 26, height: 26, borderRadius: 8, background: T.rosePaper, color: T.burgundy, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -286,7 +290,7 @@ export default function LandingPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '28px 10px', background: `radial-gradient(circle at 50% 50%, ${T.rosePaper} 0%, #fff 75%)` }}>
-          <SectionGraph />
+          <SectionGraph contexto={contexto} />
         </div>
       </section>
 

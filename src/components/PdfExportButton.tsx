@@ -20,9 +20,13 @@ type Props = {
   fileName?: string;
   onBeforePrint?: () => void;
   onAfterPrint?: () => void;
+  /** Versión de la ficha para el pie de página (ej. «V.3», bloque 1.13). */
+  versionFicha: string;
+  /** Deshabilitado mientras se prepara el contenido (ej. los anexos). */
+  disabled?: boolean;
 };
 
-export function PdfExportButton({ targetId, fileName = 'ficha.pdf', onBeforePrint, onAfterPrint }: Props) {
+export function PdfExportButton({ targetId, fileName = 'ficha.pdf', onBeforePrint, onAfterPrint, versionFicha, disabled = false }: Props) {
   /* Ref "vacío" que se enlaza al nodo real cuando el botón se monta. */
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -33,7 +37,6 @@ export function PdfExportButton({ targetId, fileName = 'ficha.pdf', onBeforePrin
   const today = new Date();
   const year = today.getFullYear();
   const elaborationDate = format(today, 'dd/MM/yyyy');
-  const version = process.env.NEXT_PUBLIC_VERSION || '0.0.0';
 
   const handlePrint = useReactToPrint({
     contentRef,
@@ -55,7 +58,7 @@ export function PdfExportButton({ targetId, fileName = 'ficha.pdf', onBeforePrin
 
         /* Pie centrado, tres líneas. */
         @bottom-center {
-          content:"Herramienta del GobLab UAI - Licencia MPL-2.0. - Version V.${version}\\A"
+          content:"Herramienta del GobLab UAI - Licencia MPL-2.0 - Versión de la ficha: ${versionFicha}\\A"
                   "Genera tu ficha en: https://algoritmospublicos.cl/herramientas \\A"
                   "© ${year} Ficha de transparencia del modelo elaborada en ${elaborationDate}.";
           white-space: pre-line;          /* \\A → salto */
@@ -99,9 +102,11 @@ export function PdfExportButton({ targetId, fileName = 'ficha.pdf', onBeforePrin
   return (
     <button
       onClick={handlePrint}
+      disabled={disabled}
       style={{
+        opacity: disabled ? 0.5 : 1,
         padding: '10px 20px', background: T.burgundy, color: '#fff', border: 'none',
-        borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+        borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: disabled ? 'wait' : 'pointer',
         fontFamily: MONO, letterSpacing: 0.5,
         display: 'inline-flex', alignItems: 'center', gap: 8,
       }}

@@ -4,7 +4,7 @@
  * Cuestionario de la ficha de transparencia, con el sistema visual "Civic Rose"
  * (ver src/lib/civic.ts) que ya usa la Evaluación de Impacto Algorítmico.
  *
- * Las preguntas viven en src/data/sections.ts y las reglas de visibilidad en
+ * Las preguntas viven en src/data/secciones.ts y las reglas de visibilidad en
  * question-types.ts, compartidas con el PDF: si cada uno decidiera por su cuenta
  * qué pregunta aplica, el documento mostraría respuestas de preguntas ocultas.
  *
@@ -21,15 +21,33 @@ import { I } from '@/components/civic-icons'
 import { FeedbackPill } from '@/components/FeedbackPill'
 import { QuestionFeedback, FlaggedLabel, type FlagState } from '@/components/QuestionFeedback'
 import { SatisfactionSurvey } from '@/components/SatisfactionSurvey'
+import { Adjuntos } from '@/components/Adjuntos'
+import { seccionesDe } from '@/data/secciones'
 import {
-  sections,
   isAnswered,
   visibleQuestions,
   sectionProgress,
   isSectionComplete,
-  PREGUNTAS_CLAVE,
+  preguntasClave,
+  claveEnlace,
+  muestraExtras,
+  detallesActivos,
+  valorEnGrupo,
+  seccionAplica,
+  respuestaFijada,
+  ORIGEN_STORAGE_KEY,
+  IA_GEN_CONTEXTO,
   type Question,
   type Answers,
+  numeroSeccion,
+  esAutomatica,
+  datosAutomaticos,
+  ACTUALIZADO_KEY,
+  claveAdjuntos,
+  VERSION_KEY,
+  FIRMA_KEY,
+  versionFicha,
+  firmaRespuestas,
 } from '@/data/sections'
 import {
   CONTEXTOS,
@@ -44,8 +62,30 @@ import {
   trackToolExport,
 } from '@/lib/analytics'
 
+/**
+ * Tooltips con enlaces: `[texto](https://…)` se muestra como enlace que abre en
+ * otra pestaña. Sólo se aceptan direcciones http(s).
+ */
+function conEnlaces(texto: string): React.ReactNode[] {
+  const partes: React.ReactNode[] = []
+  const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g
+  let ultimo = 0
+  let m: RegExpExecArray | null
+  while ((m = re.exec(texto))) {
+    if (m.index > ultimo) partes.push(texto.slice(ultimo, m.index))
+    partes.push(
+      <a key={m.index} href={m[2]} target="_blank" rel="noopener noreferrer" style={{ color: T.burgundy, fontWeight: 600, textDecoration: 'underline' }}>
+        {m[1]}
+      </a>
+    )
+    ultimo = m.index + m[0].length
+  }
+  if (ultimo < texto.length) partes.push(texto.slice(ultimo))
+  return partes
+}
+
 function TransparencyTool() {
-  const [activeSection, setActiveSection] = useState(sections[0].id)
+  const [activeSection, setActiveSection] = useState(seccionesDe(normalizarContexto(undefined))[0].id)
   const { toast } = useToast()
   const [formData, setFormData] = useState<Answers>({})
   const [showPreview, setShowPreview] = useState(false)
@@ -55,8 +95,13 @@ function TransparencyTool() {
   const [expandedTooltip, setExpandedTooltip] = useState<string | null>(null)
   const [flags, setFlags] = useState<Record<string, FlagState | undefined>>({})
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  // «¿Desde dónde participas?» de la portada; fija respuestas como la 7.1.
+  const [origen, setOrigen] = useState<string | null>(null)
   // El contexto lo eligió el usuario en la portada; acá sólo se lee.
   const [contexto, setContexto] = useState<Contexto>(normalizarContexto(undefined))
+  // La V3 sólo cambia el contexto chileno; cada contexto tiene sus secciones.
+  const secciones = seccionesDe(contexto)
+  const claves = preguntasClave(contexto)
 
   // Encuesta de satisfacción: se pide una sola vez, en el primer intento de
   // abrir la vista previa. Nunca bloquea — omitirla también abre la ficha.
@@ -72,19 +117,32 @@ function TransparencyTool() {
     setUserEmail(email)
     // La URL manda (permite compartir un enlace); si no trae nada, lo guardado.
     const desdeUrl = new URLSearchParams(window.location.search).get('contexto')
-    setContexto(normalizarContexto(desdeUrl ?? localStorage.getItem(CONTEXTO_STORAGE_KEY)))
+    const ctx = normalizarContexto(desdeUrl ?? localStorage.getItem(CONTEXTO_STORAGE_KEY))
+    setContexto(ctx)
+    const seccionesCtx = seccionesDe(ctx)
+    setActiveSection(seccionesCtx[0].id)
     if (email && localStorage.getItem(`surveySent_${email}`)) setSurveySent(true)
 
+    const origenGuardado = localStorage.getItem(ORIGEN_STORAGE_KEY)
+    setOrigen(origenGuardado)
+
     const savedAnswers = localStorage.getItem(`answers_${email}`)
+    // Respuestas fijadas por el origen: se aplican siempre, haya o no respuestas guardadas.
+    const fijas = Object.fromEntries(
+      seccionesCtx.flatMap(s => s.questions)
+        .filter(q => respuestaFijada(q, origenGuardado))
+        .map(q => [q.id, q.respuestaPorOrigen!.valor])
+    )
+    if (!savedAnswers && Object.keys(fijas).length) setFormData(fijas)
     if (savedAnswers) {
-      const parsedAnswers = JSON.parse(savedAnswers)
+      const parsedAnswers = { ...JSON.parse(savedAnswers), ...fijas }
       setFormData(parsedAnswers)
 
       // Retomar en la última sección con respuestas.
-      const lastAnsweredSection = sections.reduce((last, section) => {
+      const lastAnsweredSection = seccionesCtx.reduce((last, section) => {
         const hasAnswers = section.questions.some(q => parsedAnswers[q.id])
         return hasAnswers ? section : last
-      }, sections[0])
+      }, seccionesCtx[0])
       setActiveSection(lastAnsweredSection.id)
     }
   }, [])
@@ -102,7 +160,13 @@ function TransparencyTool() {
 
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const handleInputChange = (questionId: string, value: any) => {
-    const newFormData = { ...formData, [questionId]: value }
+    guardar({ ...formData, [questionId]: value })
+  }
+
+  /** Guarda en el navegador y marca la fecha de actualización (bloque 1.13). */
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  const guardar = (datos: Record<string, any>) => {
+    const newFormData = { ...datos, [ACTUALIZADO_KEY]: new Date().toISOString() }
     setFormData(newFormData)
 
     const email = localStorage.getItem('userEmail')
@@ -112,12 +176,14 @@ function TransparencyTool() {
   }
 
   /** Marca o desmarca una alternativa de un multiselect. */
-  const toggleOption = (questionId: string, option: string) => {
+  const toggleOption = (questionId: string, option: string, excluyente?: string) => {
     const actuales: string[] = formData[questionId] || []
-    handleInputChange(
-      questionId,
-      actuales.includes(option) ? actuales.filter(o => o !== option) : [...actuales, option]
-    )
+    let nuevas = actuales.includes(option) ? actuales.filter(o => o !== option) : [...actuales, option]
+    // La opción excluyente (ej. 3.11 «Aún no está publicado») no convive con las demás.
+    if (excluyente && !actuales.includes(option)) {
+      nuevas = option === excluyente ? [option] : nuevas.filter(o => o !== excluyente)
+    }
+    handleInputChange(questionId, nuevas)
   }
 
   /**
@@ -126,12 +192,12 @@ function TransparencyTool() {
    * con la lista se puede además decir cuáles faltan y llevar hasta ellas.
    */
   const pendientes = useMemo(
-    () => sections.flatMap(s =>
+    () => secciones.flatMap(s =>
       visibleQuestions(s, formData, contexto)
         .filter(q => q.isRequired && !isAnswered(q, formData))
         .map(q => ({ seccionId: s.id, seccionTitle: s.title, numero: q.numero, id: q.id }))
     ),
-    [formData, contexto]
+    [formData, contexto, secciones]
   )
   const isAllRequiredAnswered = pendientes.length === 0
 
@@ -144,32 +210,41 @@ function TransparencyTool() {
   /** Ids pendientes, para resaltar los campos tras un intento fallido. */
   const idsPendientes = useMemo(() => new Set(pendientes.map(p => p.id)), [pendientes])
 
-  const allVisible = sections.flatMap(s => visibleQuestions(s, formData, contexto))
+  const allVisible = secciones.flatMap(s => visibleQuestions(s, formData, contexto)).filter(q => !esAutomatica(q))
   const progress = allVisible.length
     ? (allVisible.filter(q => isAnswered(q, formData)).length / allVisible.length) * 100
     : 0
 
-  const sectionIndex = sections.findIndex(s => s.id === activeSection)
-  const currentSection = sections[sectionIndex]
+  const sectionIndex = Math.max(0, secciones.findIndex(s => s.id === activeSection))
+  const currentSection = secciones[sectionIndex]
   const visibleInSection = visibleQuestions(currentSection, formData, contexto)
-  const isLastSection = sectionIndex === sections.length - 1
+  const isLastSection = sectionIndex === secciones.length - 1
 
   const handleNextSection = () => {
-    if (sectionIndex < sections.length - 1) {
-      trackSectionComplete(activeSection, sectionIndex, sections.length)
-      setActiveSection(sections[sectionIndex + 1].id)
+    if (sectionIndex < secciones.length - 1) {
+      trackSectionComplete(activeSection, sectionIndex, secciones.length)
+      setActiveSection(secciones[sectionIndex + 1].id)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
 
   const handlePreviousSection = () => {
     if (sectionIndex > 0) {
-      setActiveSection(sections[sectionIndex - 1].id)
+      setActiveSection(secciones[sectionIndex - 1].id)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
 
+  /** Al generar el PDF, fija la versión de la ficha (bloque 1.13) sin tocar la fecha. */
+  const registrarVersionGenerada = () => {
+    const nuevo = { ...formData, [VERSION_KEY]: versionFicha(formData), [FIRMA_KEY]: firmaRespuestas(formData) }
+    setFormData(nuevo)
+    const email = localStorage.getItem('userEmail')
+    if (email) localStorage.setItem(`answers_${email}`, JSON.stringify(nuevo))
+  }
+
   const handleSaveResponses = () => {
+    guardar(formData)
     toast({
       title: "Respuestas guardadas",
       description: "Tus respuestas quedan guardadas en este navegador junto a tu correo.",
@@ -260,6 +335,17 @@ function TransparencyTool() {
 
   const renderQuestionInput = (question: Question) => {
     switch (question.type) {
+      case 'auto':
+        return (
+          <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 18px', padding: '12px 14px', borderRadius: 9, background: T.rosePaper, border: `1px dashed ${T.roseLight}`, fontSize: 13 }}>
+            {datosAutomaticos(formData).map(d => (
+              <div key={d.label} style={{ display: 'contents' }}>
+                <dt style={{ color: T.ink60 }}>{d.label}</dt>
+                <dd style={{ margin: 0, color: T.ink, fontWeight: 500 }}>{d.valor}</dd>
+              </div>
+            ))}
+          </dl>
+        )
       case 'text':
         return (
           <input
@@ -321,9 +407,17 @@ function TransparencyTool() {
       case 'multiselect': {
         const multiple = question.type === 'multiselect'
         const marcadas: string[] = multiple ? (formData[question.id] || []) : []
+        // Opciones en grupos (ej. 3.14): subtítulo por grupo; se guarda «grupo: opción».
+        const bloques = question.grupos
+          ? question.grupos.map(g => ({ titulo: g.titulo, items: g.opciones.map(o => ({ valor: valorEnGrupo(g.titulo, o), texto: o })) }))
+          : [{ titulo: '', items: (question.options ?? []).map(o => ({ valor: o, texto: o })) }]
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {question.options?.map(option => {
+            {bloques.map(bloque => [
+              bloque.titulo && (
+                <div key={`t-${bloque.titulo}`} style={{ fontSize: 12.5, fontWeight: 700, color: T.ink80, margin: '6px 0 0' }}>{bloque.titulo}</div>
+              ),
+              ...bloque.items.map(({ valor: option, texto }) => {
               const checked = multiple ? marcadas.includes(option) : formData[question.id] === option
               return (
                 <label
@@ -340,7 +434,7 @@ function TransparencyTool() {
                     name={question.id}
                     checked={checked}
                     onChange={() => multiple
-                      ? toggleOption(question.id, option)
+                      ? toggleOption(question.id, option, question.opcionExcluyente)
                       : handleInputChange(question.id, option)}
                     style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
                   />
@@ -354,10 +448,10 @@ function TransparencyTool() {
                       ? <I.check width={10} height={10} />
                       : <span style={{ width: 8, height: 8, borderRadius: 99, background: T.burgundy }} />)}
                   </span>
-                  <span style={{ fontSize: 13, lineHeight: 1.5, color: checked ? T.ink : T.ink80 }}>{option}</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.5, color: checked ? T.ink : T.ink80 }}>{texto}</span>
                 </label>
               )
-            })}
+            })])}
           </div>
         )
       }
@@ -405,7 +499,7 @@ function TransparencyTool() {
           <div className="ft-logo-sep" style={{ width: 1, height: 22, background: T.roseLight }} />
           <div>
             <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 1.5, color: T.ink60 }}>HERRAMIENTA</div>
-            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 1 }}>Herramienta de Transparencia Algorítmica</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 1 }}>Ficha de Transparencia Algorítmica</div>
           </div>
           <span
             title={`Estás respondiendo bajo el ${labelContexto(contexto).toLowerCase()}`}
@@ -432,14 +526,16 @@ function TransparencyTool() {
           <div style={{ padding: '14px 14px 10px', borderBottom: `1px solid ${T.roseLight}` }}>
             <div style={{ fontSize: 11, fontFamily: MONO, letterSpacing: 1, color: T.ink60, marginBottom: 4 }}>SDA DOCUMENTADO</div>
             <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>
-              {formData[PREGUNTAS_CLAVE.nombre] || 'Sistema sin nombre'}
+              {formData[claves.nombre] || 'Sistema sin nombre'}
             </div>
           </div>
           <nav style={{ flex: 1, overflow: 'auto', padding: 8 }}>
-            {sections.map((section, i) => {
+            {secciones.map((section, i) => {
               const active = activeSection === section.id
               const done = isSectionComplete(section, formData, contexto)
               const faltan = pendientes.filter(p => p.seccionId === section.id).length
+              // Sección que no aplica (ej. 05 sin riesgo): se ve en gris y se puede abrir para leer el aviso.
+              const noAplica = !seccionAplica(section, formData)
               return (
                 <button
                   key={section.id}
@@ -450,6 +546,7 @@ function TransparencyTool() {
                     border: 'none', fontFamily: 'inherit', transition: 'background .15s',
                     background: active ? T.burgundy : 'transparent',
                     color: active ? '#fff' : done ? T.ink80 : T.ink60,
+                    opacity: noAplica && !active ? 0.5 : 1,
                   }}
                 >
                   <span style={{
@@ -459,8 +556,13 @@ function TransparencyTool() {
                     background: active || done ? T.rose : 'transparent',
                     color: active || done ? '#fff' : T.ink40,
                     border: !active && !done ? `1.5px solid ${T.ink20}` : 'none',
-                  }}>{done ? <I.check width={13} height={13} /> : String(i + 1).padStart(2, '0')}</span>
-                  <span style={{ flex: 1, fontSize: 14, fontWeight: active ? 600 : 400, lineHeight: 1.35 }}>{section.title}</span>
+                  }}>{done ? <I.check width={13} height={13} /> : numeroSeccion(i, contexto)}</span>
+                  <span style={{ flex: 1, fontSize: 14, fontWeight: active ? 600 : 400, lineHeight: 1.35 }}>
+                    {section.title}
+                    {noAplica && section.avisoNoAplica && (
+                      <span style={{ display: 'block', fontSize: 11, fontStyle: 'italic' }}>{section.avisoNoAplica}</span>
+                    )}
+                  </span>
                   {/* Tras un intento fallido, cuántas obligatorias faltan acá. */}
                   {intentoDeGenerar && faltan > 0 && (
                     <span
@@ -474,9 +576,11 @@ function TransparencyTool() {
                       }}
                     >{faltan}</span>
                   )}
-                  <span style={{ fontSize: 11.5, fontFamily: MONO, color: active ? T.roseLight : T.ink40 }}>
-                    {sectionProgress(section, formData, contexto)}%
-                  </span>
+                  {!noAplica && (
+                    <span style={{ fontSize: 11.5, fontFamily: MONO, color: active ? T.roseLight : T.ink40 }}>
+                      {sectionProgress(section, formData, contexto)}%
+                    </span>
+                  )}
                 </button>
               )
             })}
@@ -491,12 +595,12 @@ function TransparencyTool() {
         <main style={{ padding: '28px 36px 0', paddingBottom: navH + 36, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
             <div style={{ width: 44, height: 44, borderRadius: 99, background: T.rose, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
-              {String(sectionIndex + 1).padStart(2, '0')}
+              {numeroSeccion(sectionIndex, contexto)}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: 26, letterSpacing: -0.6, margin: 0, lineHeight: 1.1 }}>{currentSection.title}</h2>
               <div style={{ fontSize: 12, color: T.ink60, marginTop: 2 }}>
-                {visibleInSection.length} {visibleInSection.length === 1 ? 'pregunta' : 'preguntas'} · Sección {sectionIndex + 1} de {sections.length}
+                {visibleInSection.length} {visibleInSection.length === 1 ? 'pregunta' : 'preguntas'} · Sección {sectionIndex + 1} de {secciones.length}
               </div>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -511,6 +615,13 @@ function TransparencyTool() {
             <span style={{ color: T.rose, display: 'inline-flex', flexShrink: 0 }}><I.help width={14} height={14} /></span>
             Cada pregunta incluye un ícono de ayuda con información adicional. Las marcadas con <strong style={{ color: T.burgundy }}>*</strong> son obligatorias.
           </div>
+
+          {!seccionAplica(currentSection, formData) && (
+            <div style={{ padding: '18px 20px', borderRadius: 12, background: T.rosePaper, border: `1px dashed ${T.roseLight}`, fontSize: 14, color: T.ink80, lineHeight: 1.6 }}>
+              <strong>{currentSection.avisoNoAplica ?? 'Esta sección no aplica'}.</strong>{' '}
+              Según tus respuestas en la sección 00 (Tipo de sistema), esta sección no aplica a tu sistema y no tienes que responderla. Si cambias esas respuestas, aparecerán sus preguntas.
+            </div>
+          )}
 
           <form onSubmit={e => e.preventDefault()} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             {visibleInSection.map((question, qIndex) => (
@@ -542,6 +653,11 @@ function TransparencyTool() {
                     </span>
                     {question.text}
                     {question.isRequired && <span style={{ color: T.burgundy, marginLeft: 3 }}>*</span>}
+                    {question.iaGen && contexto === IA_GEN_CONTEXTO && (
+                      <span style={{ display: 'inline-block', marginLeft: 8, padding: '1px 8px', borderRadius: 99, background: T.rosePaper, border: `1px solid ${T.roseLight}`, color: T.burgundy, fontSize: 11, fontWeight: 600, verticalAlign: 'middle' }}>
+                        Solo para sistemas de IA generativa
+                      </span>
+                    )}
                     {flags[question.id] === 'down' && <FlaggedLabel />}
                   </label>
 
@@ -572,7 +688,7 @@ function TransparencyTool() {
                           </button>
                           <div style={{ fontSize: 13, color: T.ink80, lineHeight: 1.6, paddingRight: 14 }}>
                             {question.tooltip.split('\n').map((paragraph, i) => (
-                              <p key={i} style={{ margin: '0 0 8px', textAlign: 'justify' }}>{paragraph}</p>
+                              <p key={i} style={{ margin: '0 0 8px', textAlign: 'justify' }}>{conEnlaces(paragraph)}</p>
                             ))}
                           </div>
                         </div>
@@ -581,7 +697,56 @@ function TransparencyTool() {
                   )}
                 </div>
 
-                {renderQuestionInput(question)}
+                {respuestaFijada(question, origen) ? (
+                  <div style={{ padding: '10px 14px', borderRadius: 9, background: T.rosePaper, border: `1px dashed ${T.roseLight}`, fontSize: 13, color: T.ink }}>
+                    <strong>{question.respuestaPorOrigen!.valor}.</strong> {question.respuestaPorOrigen!.nota}
+                  </div>
+                ) : renderQuestionInput(question)}
+
+                {detallesActivos(question, formData).map(d => (
+                  <div key={d.clave} style={{ marginTop: 10 }}>
+                    <label htmlFor={d.clave} style={{ display: 'block', fontSize: 13, fontWeight: 500, color: T.ink, marginBottom: 6 }}>
+                      {d.label}<span style={{ color: T.burgundy, marginLeft: 3 }}>*</span>
+                    </label>
+                    <textarea
+                      id={d.clave}
+                      value={formData[d.clave] || ''}
+                      onChange={e => handleInputChange(d.clave, e.target.value)}
+                      rows={2}
+                      placeholder={d.placeholder}
+                      style={{ ...inputBase, resize: 'vertical', lineHeight: 1.6 }}
+                      onFocus={focusOn}
+                      onBlur={focusOff}
+                    />
+                  </div>
+                ))}
+
+                {question.enlace && question.enlaceObligatorio && muestraExtras(question, formData) && (
+                  <label htmlFor={`${question.id}-enlace`} style={{ display: 'block', fontSize: 13, fontWeight: 500, color: T.ink, margin: '10px 0 -4px' }}>
+                    {question.enlace.replace(/\s*\(https:\/\/…\)$/, '')}<span style={{ color: T.burgundy, marginLeft: 3 }}>*</span>
+                  </label>
+                )}
+                {question.enlace && muestraExtras(question, formData) && (
+                  <input
+                    id={`${question.id}-enlace`}
+                    type="url"
+                    aria-label={`Enlace para la pregunta ${question.numero}`}
+                    value={formData[claveEnlace(question.id)] || ''}
+                    onChange={e => handleInputChange(claveEnlace(question.id), e.target.value)}
+                    placeholder={question.enlace}
+                    style={{ ...inputBase, marginTop: 10 }}
+                    onFocus={focusOn}
+                    onBlur={focusOff}
+                  />
+                )}
+
+                {question.adjuntos && muestraExtras(question, formData) && (
+                  <Adjuntos
+                    questionId={question.id}
+                    adjuntos={formData[claveAdjuntos(question.id)] ?? []}
+                    onChange={lista => handleInputChange(claveAdjuntos(question.id), lista)}
+                  />
+                )}
 
                 <QuestionFeedback
                   questionId={question.id}
@@ -590,7 +755,7 @@ function TransparencyTool() {
                   email={userEmail || undefined}
                   context={{
                     pantalla: 'cuestionario',
-                    seccion: `${String(sectionIndex + 1).padStart(2, '0')} ${currentSection.title}`,
+                    seccion: `${numeroSeccion(sectionIndex, contexto)} ${currentSection.title}`,
                     pregunta: question.numero,
                     questionId: question.id,
                     progreso: progress,
@@ -609,7 +774,7 @@ function TransparencyTool() {
             <span style={{ transform: 'rotate(180deg)', display: 'inline-flex' }}><I.arrow /></span> Anterior
           </button>
           <div style={{ fontSize: 12, color: T.ink60, fontFamily: MONO, letterSpacing: 0.5 }}>
-            Sección {sectionIndex + 1} de {sections.length} · <span style={{ color: T.burgundy, fontWeight: 600 }}>Guardado automáticamente</span>
+            Sección {sectionIndex + 1} de {secciones.length} · <span style={{ color: T.burgundy, fontWeight: 600 }}>Guardado automáticamente</span>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button
@@ -632,7 +797,7 @@ function TransparencyTool() {
         defaultEmail={userEmail || ''}
         context={{
           pantalla: 'cuestionario',
-          seccion: `${String(sectionIndex + 1).padStart(2, '0')} ${currentSection.title}`,
+          seccion: `${numeroSeccion(sectionIndex, contexto)} ${currentSection.title}`,
           progreso: progress,
         }}
       />
@@ -686,6 +851,7 @@ function TransparencyTool() {
           formData={formData}
           contexto={contexto}
           pendientes={pendientes}
+          onExport={registrarVersionGenerada}
           onClose={() => setShowPreview(false)}
         />
       )}

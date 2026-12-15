@@ -16,12 +16,15 @@
  * rosados y la ficha sale en blanco y negro.
  */
 
-import React, { useState } from 'react'
+import React, { createContext, useContext, useState } from 'react'
 import { format } from 'date-fns'
 import { PdfExportButton } from '@/components/PdfExportButton'
+import { AnexosFicha, type Anexo } from '@/components/AnexosFicha'
+import type { AdjuntoMeta } from '@/lib/adjuntos'
 import { T, SERIF, MONO } from '@/lib/civic'
 import { I } from '@/components/civic-icons'
-import { sections, visibleQuestions, isAnswered, PREGUNTAS_CLAVE, type Answers, type Question } from '@/data/sections'
+import { seccionesDe } from '@/data/secciones'
+import { numeroSeccion, visibleQuestions, isAnswered, esAutomatica, datosAutomaticos, versionFicha, claveAdjuntos, claveEnlace, muestraExtras, detallesActivos, valorEnGrupo, preguntasClave, type Answers, type Question } from '@/data/sections'
 import { CONTEXTO_DEFAULT, iconoContexto, labelContexto, type Contexto } from '@/lib/contexto'
 
 interface PreviewFichaProps {
@@ -41,6 +44,8 @@ interface PreviewFichaProps {
    * de salir incompleto en silencio. No bloquea la exportación.
    */
   pendientes?: Array<{ seccionTitle: string; numero: string }>
+  /** Se llama al imprimir: fija la versión de la ficha (bloque 1.13). */
+  onExport?: () => void
 }
 
 /* Los ids del encabezado viven en question-types.ts, compartidos con el
@@ -62,13 +67,51 @@ function Pildora({ value }: { value: string }) {
   )
 }
 
+/** Número de anexo de cada adjunto (id → n), para citarlo junto a la respuesta. */
+const NumerosAnexo = createContext<Map<string, number>>(new Map())
+
 /** Una pregunta con su respuesta. El enunciado hace de rótulo. */
-function Dato({ question, value }: { question: Question; value: unknown }) {
+function Dato({ question, value, formData }: { question: Question; value: unknown; formData: Answers }) {
+  if (esAutomatica(question)) {
+    return (
+      <div style={{ margin: '0 0 8px', fontSize: 11, lineHeight: 1.65, color: T.ink80, breakInside: 'avoid' }}>
+        {datosAutomaticos(formData).map(d => (
+          <div key={d.label}><strong style={{ color: T.burgundy, fontWeight: 700 }}>{d.label}:</strong> {d.valor}</div>
+        ))}
+      </div>
+    )
+  }
+  const extras = muestraExtras(question, formData)
+  const adjuntos: AdjuntoMeta[] = question.adjuntos && extras ? formData[claveAdjuntos(question.id)] ?? [] : []
+  const enlace: string | undefined = question.enlace && extras ? formData[claveEnlace(question.id)] : undefined
+  const tieneValor = !(value === undefined || value === null || value === '')
+  if (!tieneValor) {
+    // Sólo hay documentos adjuntos, sin texto.
+    return (
+      <div style={{ margin: '0 0 8px', fontSize: 11, lineHeight: 1.65, color: T.ink80, breakInside: 'avoid' }}>
+        <strong style={{ color: T.burgundy, fontWeight: 700 }}>{question.text}</strong>
+        <ListaAdjuntos adjuntos={adjuntos} />
+      </div>
+    )
+  }
+
   const esSiNo = question.type === 'radio'
     && question.options?.length === 2
     && question.options.every(o => /^(s[ií]|no)$/i.test(o))
 
-  const cuerpo = Array.isArray(value)
+  const cuerpo = Array.isArray(value) && question.grupos
+    ? (
+      // Multiselect en grupos: una línea por grupo con lo marcado.
+      <ul style={{ margin: '3px 0 0', paddingLeft: 16 }}>
+        {question.grupos.map(g => {
+          const marcadas = g.opciones.filter(o => value.includes(valorEnGrupo(g.titulo, o)))
+          return marcadas.length > 0 && (
+            <li key={g.titulo} style={{ marginBottom: 2 }}><em>{g.titulo}:</em> {marcadas.join(', ')}</li>
+          )
+        })}
+      </ul>
+    )
+    : Array.isArray(value)
     ? (
       // Multiselect: una línea por alternativa marcada.
       <ul style={{ margin: '3px 0 0', paddingLeft: 16 }}>
@@ -85,30 +128,60 @@ function Dato({ question, value }: { question: Question; value: unknown }) {
     <div style={{ margin: '0 0 8px', fontSize: 11, lineHeight: 1.65, color: T.ink80, textAlign: 'justify', breakInside: 'avoid' }}>
       <strong style={{ color: T.burgundy, fontWeight: 700 }}>{question.text}</strong>
       {Array.isArray(value) ? cuerpo : <> {cuerpo}</>}
+      {detallesActivos(question, formData).map(d => (
+        <div key={d.clave} style={{ marginTop: 3 }}><em style={{ color: T.ink60 }}>{d.label}</em> {formData[d.clave]}</div>
+      ))}
+      {enlace && <div style={{ marginTop: 3 }}><em style={{ color: T.ink60 }}>Enlace:</em> {enlace}</div>}
+      <ListaAdjuntos adjuntos={adjuntos} />
     </div>
   )
 }
 
-export function PreviewFicha({ formData, onClose, isPdfGeneration = false, contexto = CONTEXTO_DEFAULT, pendientes = [] }: PreviewFichaProps) {
+/** Los archivos no viajan dentro del PDF: se listan por nombre. */
+function ListaAdjuntos({ adjuntos }: { adjuntos: AdjuntoMeta[] }) {
+  const numeros = useContext(NumerosAnexo)
+  if (!adjuntos.length) return null
+  return (
+    <div style={{ marginTop: 3 }}>
+      <em style={{ color: T.ink60 }}>Documentos adjuntos:</em> {adjuntos.map(a => numeros.has(a.id) ? `${a.name} (Anexo ${numeros.get(a.id)})` : a.name).join(' · ')}
+    </div>
+  )
+}
+
+export function PreviewFicha({ formData, onClose, isPdfGeneration = false, contexto = CONTEXTO_DEFAULT, pendientes = [], onExport }: PreviewFichaProps) {
   const [printing, setPrinting] = useState(false)
+  const [anexosListos, setAnexosListos] = useState(true)
   const currentDate = new Date()
   const year = currentDate.getFullYear()
   const elaborationDate = format(currentDate, 'dd/MM/yyyy')
-  const version = process.env.NEXT_PUBLIC_VERSION || '0.0.0'
+  // Versión de la ficha (la misma del bloque 1.13), no la de la herramienta.
+  const version = `V.${versionFicha(formData)}`
 
-  const nombreSDA = formData[PREGUNTAS_CLAVE.nombre] || 'Ficha de transparencia'
-  const organizacion = formData[PREGUNTAS_CLAVE.organizacion]
-  const versionSDA = formData[PREGUNTAS_CLAVE.version]
+  const nombreSDA = formData[preguntasClave(contexto).nombre] || 'Ficha de transparencia'
+  const organizacion = formData[preguntasClave(contexto).organizacion]
+  const versionSDA = formData[preguntasClave(contexto).version]
 
   /* Sólo entran al documento las dimensiones con al menos una respuesta: una ficha
      donde no aplicaba ciberseguridad no debe mostrar la sección vacía. */
-  const dimensiones = sections
+  const dimensiones = seccionesDe(contexto)
     .map((section, i) => ({
-      n: String(i + 1).padStart(2, '0'),
+      n: numeroSeccion(i, contexto),
       title: section.title,
       respondidas: visibleQuestions(section, formData, contexto).filter(q => isAnswered(q, formData)),
     }))
     .filter(d => d.respondidas.length > 0)
+
+  /* Anexos: los adjuntos de las respuestas que entran a la ficha, en orden. */
+  const anexos: Anexo[] = []
+  for (const d of dimensiones) {
+    for (const q of d.respondidas) {
+      if (!q.adjuntos || !muestraExtras(q, formData)) continue
+      for (const meta of (formData[claveAdjuntos(q.id)] ?? []) as AdjuntoMeta[]) {
+        anexos.push({ n: anexos.length + 1, numero: q.numero, pregunta: q.text, meta })
+      }
+    }
+  }
+  const numerosAnexo = new Map(anexos.map(a => [a.meta.id, a.n]))
 
   return (
     <div
@@ -139,16 +212,22 @@ export function PreviewFicha({ formData, onClose, isPdfGeneration = false, conte
             <span style={{ fontSize: 11.5, color: T.ink60 }}>
               Se abrirá el diálogo de impresión: elige <strong>Guardar como PDF</strong>.
             </span>
+            {!anexosListos && (
+              <span style={{ fontSize: 11.5, color: T.burgundy, fontWeight: 600 }}>Preparando anexos…</span>
+            )}
             <PdfExportButton
+              disabled={!anexosListos}
+              versionFicha={version}
               targetId="ficha-preview"
               fileName={`ficha de transparencia - ${nombreSDA}.pdf`}
               onBeforePrint={() => setPrinting(true)}
-              onAfterPrint={() => setPrinting(false)}
+              onAfterPrint={() => { setPrinting(false); onExport?.() }}
             />
           </div>
         </div>
       )}
 
+      <NumerosAnexo.Provider value={numerosAnexo}>
       <div
         id="ficha-preview"
         style={{
@@ -197,7 +276,7 @@ export function PreviewFicha({ formData, onClose, isPdfGeneration = false, conte
             <h1 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: 28, letterSpacing: -0.8, margin: 0, lineHeight: 1.1, color: T.ink }}>
               {nombreSDA}
             </h1>
-            {/* La versión es la que el equipo declaró para el SDA (pregunta 2.1),
+            {/* La versión es la que el equipo declaró para el SDA (pregunta 2.6),
                 no la de la herramienta: esa va en el pie. */}
             <div style={{ display: 'flex', gap: 22, marginTop: 12, flexWrap: 'wrap', fontSize: 10.5, color: T.ink60 }}>
               {organizacion && <span><strong style={{ color: T.ink80 }}>Responsable:</strong> {organizacion}</span>}
@@ -211,6 +290,9 @@ export function PreviewFicha({ formData, onClose, isPdfGeneration = false, conte
         <div className="print-columns" style={{ columnGap: 30 }}>
           {dimensiones.map(dim => {
             let bloqueActual: string | undefined
+            const todas = dimensiones.flatMap(d => d.respondidas)
+            // Se mueve a otra sección sólo si la pregunta destino está en la ficha.
+            const movida = (q: Question) => !!q.enFichaTras && todas.some(t => t.id === q.enFichaTras)
             // Las secciones fluyen entre columnas en vez de ser bloques
             // indivisibles: con `avoid-column`, Legal o Ciberseguridad —que no
             // caben en una columna— empujaban páginas enteras en blanco.
@@ -228,7 +310,7 @@ export function PreviewFicha({ formData, onClose, isPdfGeneration = false, conte
                   {dim.title}
                 </h3>
 
-                {dim.respondidas.map(q => {
+                {dim.respondidas.filter(q => !movida(q)).map(q => {
                   const abreBloque = q.bloque && q.bloque !== bloqueActual
                   if (q.bloque) bloqueActual = q.bloque
                   return (
@@ -238,7 +320,11 @@ export function PreviewFicha({ formData, onClose, isPdfGeneration = false, conte
                           {q.bloque!.toUpperCase()}
                         </div>
                       )}
-                      <Dato question={q} value={formData[q.id]} />
+                      <Dato question={q} value={formData[q.id]} formData={formData} />
+                      {/* Respuestas que van aquí en vez de en su sección (ej. 4.C5 tras la 1.10). */}
+                      {todas.filter(r => r.enFichaTras === q.id).map(r => (
+                        <Dato key={`rep-${r.id}`} question={r} value={formData[r.id]} formData={formData} />
+                      ))}
                     </React.Fragment>
                   )
                 })}
@@ -271,10 +357,14 @@ export function PreviewFicha({ formData, onClose, isPdfGeneration = false, conte
           fontSize: 9.5, color: T.ink60, fontFamily: MONO,
           printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact',
         }}>
-          <span>GobLab UAI · Licencia MPL-2.0 · v{version}</span>
+          <span>GobLab UAI · Licencia MPL-2.0 · Versión de la ficha: {version}</span>
           <span>{labelContexto(contexto)} · © {year} · Elaborada el {elaborationDate}</span>
         </footer>
+
+        {/* Anexos: los documentos adjuntos, después del cuerpo de la ficha. */}
+        <AnexosFicha anexos={anexos} onListo={setAnexosListos} />
       </div>
+      </NumerosAnexo.Provider>
     </div>
   )
 }
