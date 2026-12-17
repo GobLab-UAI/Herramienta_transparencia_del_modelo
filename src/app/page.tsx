@@ -487,12 +487,6 @@ export default function LandingPage() {
               {DISCLAIMER.map((p, i) => (
                 <p key={i} style={{ fontSize: 12, color: T.ink60, margin: 0, lineHeight: 1.6, textAlign: 'justify' }}>{p}</p>
               ))}
-              <p style={{ fontSize: 12, color: T.ink60, margin: 0, lineHeight: 1.6, textAlign: 'justify' }}>
-                Quienes quieran ser considerados como caso de éxito mediante el uso de estas herramientas de IA responsable pueden inscribirse en los pilotos en{' '}
-                <a href="https://algoritmospublicos.cl/quiero_participar" target="_blank" rel="noopener noreferrer" style={{ color: T.burgundy, fontWeight: 600, textDecoration: 'none' }}>
-                  algoritmospublicos.cl/quiero_participar
-                </a>. El uso de nuestras herramientas y sus resultados no aseguran por sí mismos que un algoritmo cumpla con los estándares éticos requeridos.
-              </p>
             </div>
           </details>
 
